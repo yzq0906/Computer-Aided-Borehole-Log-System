@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageTk
 from . import chart as CH, excel_io, render as RN
 
 APP_NAME = "钻孔柱状图计算机辅助成图系统"
-APP_VER = "v2.0"
+APP_VER = "v2.1"
 APP_TITLE = ""          # 不使用英文副标题（界面全中文）
 REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 
