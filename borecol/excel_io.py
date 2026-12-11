@@ -14,6 +14,41 @@ from copy import deepcopy
 
 SHEET = "输入"
 
+# 内置标准数据表标识：只有从本系统【提取标准数据表】导出的模板才带这张
+# 隐藏工作表。其他任何表格（含旧版模板、第三方表）一律拒绝读取。
+MARK_SHEET = "系统模板标识"
+MARK_TOKEN = "BOREHOLE-LOG-STD-TEMPLATE-V22"
+MARK_FIELD = "模板版本"
+MARK_VALUE = "v2.2"
+
+
+def is_official_template(path: str) -> bool:
+    """判断是否为软件内置标准数据表（含隐藏标识工作表且令牌正确）。"""
+    try:
+        ext = os.path.splitext(path)[1].lower()
+        if ext not in (".xlsx", ".xlsm"):
+            return False
+        import openpyxl
+        wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
+        try:
+            if MARK_SHEET not in wb.sheetnames:
+                return False
+            ws = wb[MARK_SHEET]
+            token = ""
+            for row in ws.iter_rows(min_row=1, max_row=6, max_col=2,
+                                    values_only=True):
+                for v in row:
+                    if v is not None and str(v).strip() == MARK_TOKEN:
+                        token = MARK_TOKEN
+                        break
+                if token:
+                    break
+            return token == MARK_TOKEN
+        finally:
+            wb.close()
+    except Exception:
+        return False
+
 
 def _cell(v):
     """单元格 → 文本（保留日期原样，数值去掉尾随 .0）。"""
@@ -215,9 +250,14 @@ def _parse_legacy(path: str) -> dict:
 def parse(path: str) -> dict:
     """通用解析：按【表头文字/标签文字】识别，不再绑定 ZK301 的固定单元格。
 
-    兼容原 ZK301.xls 版式，也兼容列顺序调整、辅助表行数不同的同类表格。
+    只接受软件内置标准数据表（含隐藏标识工作表）；其他模板一律拒绝。
     解析出的列/行位置写进 _layout，保存表格时按原位置回写。
     """
+    if not is_official_template(path):
+        raise ValueError(
+            "仅支持读取本系统内置的标准数据表。\n"
+            "请执行【文件 → 提取标准数据表】取得模板，在模板内修改数据后再导入。\n"
+            "其他来源的表格（含旧版模板）不支持读取。")
     rows = read_rows(path)
     nrows = len(rows)
     ncols = max((len(r) for r in rows), default=0)
@@ -470,25 +510,27 @@ def parse(path: str) -> dict:
             })
         sample_no = _cell(C("sample_no", 18))
         # 动水位/夹角/备注独立于样品读取（原表版式里它们按行混填）
-        water_depth = _num(C("water_depth", 27))
-        water_val = _num(C("water_value", 28))
-        angle = _num(C("angle", 29))
-        remark = _cell(C("remark", 30))
+        water_depth = _num(C("water_depth", 25))
+        water_val = _num(C("water_value", 26))
+        angle = _num(C("angle", 27))
+        remark = _cell(C("remark", 28))
         if water_depth is not None:
             d["water"].append({"depth": water_depth, "value": water_val or 0.0})
         if angle is not None or remark:
-            d["flags"].append({"depth": _num(C("sample_end", 21)) or 0.0,
+            d["flags"].append({"depth": _num(C("sample_end", 20)) or 0.0,
                                "angle": angle, "remark": remark})
         if sample_no and "总图签" not in sample_no:
             d["samples"].append({
                 "row": r, "no": sample_no,
-                "analysis_no": _cell(C("analysis_no", 19)) or _cell(C("analysis_no", 25)),
-                "start": _num(C("sample_start", 20)),
-                "end": _num(C("sample_end", 21)),
-                "length": _num(C("length", 22)),
-                "core": _num(C("sample_core", 23)),
-                "recovery": _num(C("sample_recovery", 24)),
-                "single_value": _cell(C("single_value", 26)),
+                "analysis_no": _cell(C("analysis_no", 18)) or _cell(C("analysis_no", 23)),
+                "start": _num(C("sample_start", 19)),
+                "end": _num(C("sample_end", 20)),
+                "length": _num(C("length", 21)),
+                "core": _num(C("sample_core", 22)),
+                # 标准模板的样品区无“采取率”列（原默认 24 是空白间隔列），
+                # 删列后 24 变成“单次值”，故改为 0=不读取，避免串列。
+                "recovery": _num(C("sample_recovery", 0)),
+                "single_value": _cell(C("single_value", 24)),
             })
 
     # ---------- 图签：按标签文字识别 ----------
@@ -633,6 +675,112 @@ def parse(path: str) -> dict:
         "info": info, "aux": layout_aux, "sign": sign_pos,
     }
     return d
+
+
+def check_data(d: dict) -> list:
+    """读取完成后自动检查数据，返回 (级别, 项目, 说明) 列表。
+
+    级别：'错误' 会影响成图，'提示' 仅提醒核对。只做逻辑一致性检查，
+    不修改数据——用户仍可在数据维护面板里改正。
+    """
+    issues = []
+
+    def add(level, item, msg):
+        issues.append((level, item, msg))
+
+    h = d.get("header", {})
+    runs = d.get("runs", [])
+    layers = d.get("layers", [])
+    samples = d.get("samples", [])
+    structs = d.get("structure", [])
+
+    # 基本信息
+    if not str(h.get("hole") or "").strip():
+        add("错误", "钻孔编号", "未填写钻孔编号，成果文件将以默认名输出")
+    scale = _num(h.get("scale_den"))
+    if scale is None or scale <= 0:
+        add("错误", "成图比例尺", "比例尺分母无效，不能小于或等于 0")
+    for key, label in (("x", "孔口 X 坐标"), ("y", "孔口 Y 坐标"),
+                       ("z", "孔口 H 高程")):
+        if _num(h.get(key)) is None:
+            add("提示", label, "未填写，图签对应位置将留空")
+
+    # 回次
+    if not runs:
+        add("错误", "回次进尺", "没有读到任何回次记录，无法成图")
+    prev = 0.0
+    for i, r in enumerate(runs):
+        s = _num(r.get("start"))
+        e = _num(r.get("end"))
+        if s is None or e is None or e < s:
+            add("错误", "回次进尺", "第 %d 回次自/至深度无效（至小于自或为空）" % (i + 1))
+            continue
+        if abs(s - prev) > 0.005:
+            add("错误", "回次进尺",
+                "第 %d 回次起点 %.2f 与上回次终点 %.2f 不衔接" % (i + 1, s, prev))
+        rc = _num(r.get("recovery"))
+        if rc is not None and not (0 <= rc <= 100):
+            add("错误", "回次进尺", "第 %d 回次采取率超出 0~100%%" % (i + 1))
+        prev = e
+    end_depth = max([_num(r.get("end")) or 0 for r in runs] or [0])
+    if end_depth <= 0:
+        add("错误", "回次进尺", "终孔深度无效，请检查最后一回次的“至”")
+
+    # 分层
+    if not layers:
+        add("错误", "分层与岩性", "没有读到任何分层记录")
+    prev_b = 0.0
+    for i, ly in enumerate(layers):
+        b = _num(ly.get("boundary"))
+        if b is None or b <= prev_b:
+            add("错误", "分层与岩性", "第 %d 层换层深度无效或未递增" % (i + 1))
+            continue
+        if not str(ly.get("desc") or "").strip():
+            add("提示", "分层与岩性", "第 %d 层岩性描述为空" % (i + 1))
+        rc = _num(ly.get("recovery"))
+        if rc is not None and not (0 <= rc <= 100):
+            add("错误", "分层与岩性", "第 %d 层分层采取率超出 0~100%%" % (i + 1))
+        prev_b = b
+    if layers and prev_b > 0 and end_depth > 0 and abs(prev_b - end_depth) > 0.05:
+        add("提示", "分层与岩性",
+            "最后分层深度 %.2f 与终孔深度 %.2f 不一致" % (prev_b, end_depth))
+
+    # 样品
+    for i, sp in enumerate(samples):
+        s, e = _num(sp.get("start")), _num(sp.get("end"))
+        if s is None or e is None or e < s:
+            add("错误", "采样情况", "第 %d 件样品自/至深度无效" % (i + 1))
+        elif end_depth > 0 and e > end_depth + 0.05:
+            add("提示", "采样情况", "第 %d 件样品超出终孔深度" % (i + 1))
+
+    # 钻孔结构
+    prev_e = 0.0
+    for i, st in enumerate(structs):
+        s, e = _num(st.get("start")), _num(st.get("end"))
+        dia = _num(st.get("diameter"))
+        if s is None or e is None or e <= s:
+            add("错误", "钻孔结构", "第 %d 段自/至深度无效" % (i + 1))
+            continue
+        if dia is None or dia <= 0:
+            add("错误", "钻孔结构", "第 %d 段孔径无效" % (i + 1))
+        if abs(s - prev_e) > 0.005:
+            add("提示", "钻孔结构",
+                "第 %d 段起点 %.2f 与上段终点 %.2f 不衔接" % (i + 1, s, prev_e))
+        prev_e = e
+
+    # 测量表
+    for sv in d.get("survey", []):
+        dep = _num(sv.get("depth"))
+        if dep is not None and dep > end_depth > 0:
+            add("提示", "钻孔弯曲测量", "测深 %.2f 超出终孔深度" % dep)
+    for dc in d.get("depth_check", []):
+        dep = _num(dc.get("depth"))
+        before, after = _num(dc.get("before")), _num(dc.get("after"))
+        if before is not None and after is not None and abs(after - before) > 0.1:
+            add("提示", "孔深检查测量",
+                "测深 %s 丈量与记录孔深相差 %.2f m" % (dep, after - before))
+
+    return issues
 
 
 def _col_letter(n: int) -> str:
@@ -1236,6 +1384,12 @@ def write_workbook(data: dict, path: str) -> str:
     ws = wb.active
     ws.title = SHEET
     guide = wb.create_sheet("填写说明")
+    # 隐藏标识工作表：软件据此判断是否为内置标准数据表，其他模板无法伪造。
+    mark = wb.create_sheet(MARK_SHEET)
+    mark["A1"] = MARK_TOKEN
+    mark["A2"] = MARK_FIELD
+    mark["B2"] = MARK_VALUE
+    mark.sheet_state = "hidden"
 
     thin = Side(style="thin", color="7F7F7F")
     box = Border(left=thin, right=thin, top=thin, bottom=thin)
@@ -1297,10 +1451,11 @@ def write_workbook(data: dict, path: str) -> str:
     put(2, 14, h.get("x"), fmt="0.00")
     put(2, 16, h.get("y"), fmt="0.00")
     put(2, 18, h.get("z"), fmt="0.00")
-    label(2, 25, "分析编号", key="samp")
-    label(2, 26, "单次值", key="samp")
+    label(2, 23, "分析编号", key="samp")
+    label(2, 24, "单次值", key="samp")
 
     # ------------------------------------------------------------- 3 行 表头
+    # 已删除原 S(19)、X(24) 两条完全空白的间隔列，20 之后列号整体左移。
     for c, t, k in ((1, "图序号", "info"), (2, "自", "info"), (3, "至", "info"),
                     (4, "图号", "info"), (5, "顺序号", "info")):
         label(3, c, t, k)
@@ -1310,11 +1465,11 @@ def write_workbook(data: dict, path: str) -> str:
                     (13, "分层厚度", "layer"), (14, "换层深度", "layer"),
                     (15, "层号", "layer"), (16, "岩性描述", "layer")):
         label(3, c, t, k)
-    for c, t in ((17, "采样位置"), (18, "样号"), (20, "自"), (21, "至"),
-                 (22, "样长"), (23, "岩心长")):
+    for c, t in ((17, "采样位置"), (18, "样号"), (19, "自"), (20, "至"),
+                 (21, "样长"), (22, "岩心长")):
         label(3, c, t, "samp")
-    for c, t in ((27, "动水位深度"), (28, "动水位读数"), (29, "夹角"),
-                 (30, "备注")):
+    for c, t in ((25, "动水位深度"), (26, "动水位读数"), (27, "夹角"),
+                 (28, "备注")):
         label(3, c, t, "extra")
 
     # ------------------------------------------------------------- 4 行起数据
@@ -1346,25 +1501,24 @@ def write_workbook(data: dict, path: str) -> str:
             put(r, 16, ly.get("desc"), align=left)
         if sp:
             put(r, 18, sp.get("no"))
-            for c, k in ((20, "start"), (21, "end"), (22, "length"),
-                         (23, "core")):
+            for c, k in ((19, "start"), (20, "end"), (21, "length"),
+                         (22, "core")):
                 put(r, c, sp.get(k), fmt="0.00")
-            put(r, 25, sp.get("analysis_no"))
-            put(r, 26, sp.get("single_value"))
+            put(r, 23, sp.get("analysis_no"))
+            put(r, 24, sp.get("single_value"))
         if wt:
-            put(r, 27, wt.get("depth"), fmt="0.00")
-            put(r, 28, wt.get("value"), fmt="0.00")
+            put(r, 25, wt.get("depth"), fmt="0.00")
+            put(r, 26, wt.get("value"), fmt="0.00")
         if fl:
-            put(r, 29, fl.get("angle"))
-            put(r, 30, fl.get("remark"))
-        # 行高按描述文字实算，留上下留白防压线
-        desc = str((ly or {}).get("desc") or "")
-        lines = max(1, -(-_dw(desc) // (P_W - 4)))
-        ws.row_dimensions[r].height = max(20, min(300, 17 * lines + 8))
+            put(r, 27, fl.get("angle"))
+            put(r, 28, fl.get("remark"))
+        # 行高统一：每行大致相同，仅空白行略矮，便于逐行核对与编辑。
+        # 行高只影响显示，不影响软件按单元格值解析数据。
+        ws.row_dimensions[r].height = 22
 
     # 主数据网格画边框（含空格，形成完整表格）
     for r in range(4, 4 + n_row):
-        for c in range(6, 31):
+        for c in range(6, 29):
             cell = ws.cell(row=r, column=c)
             if cell.border != box:
                 cell.border = box
@@ -1487,11 +1641,12 @@ def write_workbook(data: dict, path: str) -> str:
         ws.row_dimensions[r].height = 20
 
     # ------------------------------------------------------------- 列宽/视图
+    # 已删除原 S/X 空白间隔列：样品区自 19 列起，动水位/夹角/备注顺延到 25~28。
     widths = {"A": 14, "B": 14, "C": 13, "D": 13, "E": 14, "F": 6.5,
               "G": 8, "H": 8, "I": 8, "J": 8.5, "K": 10.5, "L": 11,
               "M": 10.5, "N": 10.5, "O": 7, "P": P_W, "Q": 10, "R": 11,
-              "S": 4, "T": 9, "U": 9, "V": 8, "W": 8.5, "X": 3, "Y": 12,
-              "Z": 10, "AA": 11, "AB": 12, "AC": 8, "AD": 12}
+              "S": 9, "T": 9, "U": 8, "V": 8.5, "W": 12,
+              "X": 10, "Y": 11, "Z": 12, "AA": 8, "AB": 12}
     for col, w in widths.items():
         ws.column_dimensions[col].width = w
     ws.freeze_panes = "A4"
@@ -1500,11 +1655,11 @@ def write_workbook(data: dict, path: str) -> str:
     guide.column_dimensions["A"].width = 24
     guide.column_dimensions["B"].width = 78
     rows = [
-        ["钻孔柱状图计算机辅助成图系统 · 标准数据表（v2.0）", ""],
+        ["钻孔柱状图计算机辅助成图系统 · 标准数据表（v2.2）", ""],
         [],
-        ["版式说明", "与原始钻孔数据输入表（ZK502.xls）完全一致"],
+        ["版式说明", "本表为软件内置标准数据表，已删除无数据的空白间隔列"],
         ["第1~2行", "开孔/终孔日期、矿段名、钻孔编号、比例尺、开孔方位角/倾角、孔口座标X/Y/H"],
-        ["第3行", "表头：图序号 + 回次进尺（F~K）+ 分层（L~P）+ 样品（Q~W）+ 补充（AA~AD）"],
+        ["第3行", "表头：图序号 + 回次进尺（F~K）+ 分层（L~P）+ 样品（Q~V）+ 补充（W~AB）"],
         ["第4行起", "数据区：回次/分层/样品/动水位按行混填（与原表一致）"],
         ["第14~20行", "总图签（A~E列）：拟编/审核/制图/总工程师/法定代表人/单位及顺序号/图号等"],
         ["第22行起 A~E列", "钻孔弯曲测量表（次序/测量孔深(m)/方位角(度)/倾角(度)/备注），名称行+单位行+数据行"],
@@ -1512,9 +1667,10 @@ def write_workbook(data: dict, path: str) -> str:
         ["第34行起 A~E列", "钻孔结构及封孔方法（自/至/孔径/封孔材料/封孔长度）"],
         [],
         ["【填写规则】", ""],
-        ["1", "软件按表头/标签文字识别，不依赖固定位置；不要改动表头文字。"],
-        ["2", "数值保留两位小数；岩性描述写在 P 列，可自动换行，行高已按字数预留。"],
-        ["3", "辅助表按实际行数填写，空白行会被忽略；颜色仅用于表头辨区，可忽略。"],
+        ["1", "仅本模板可被软件读取：内含隐藏标识工作表，其他表格一律不支持导入。"],
+        ["2", "软件按表头/标签文字识别；请勿删除表头行或更改表头文字。"],
+        ["3", "数值保留两位小数；岩性描述写在 P 列；行高统一，仅影响显示不影响读取。"],
+        ["4", "辅助表按实际行数填写，空白行会被忽略；颜色仅用于表头辨区，可忽略。"],
     ]
     for row in rows:
         guide.append(row)

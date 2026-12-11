@@ -1,0 +1,7 @@
+{
+  "version": "v2.2",
+  "date": "2026-12-11",
+  "notes": "修复钻孔结构孔径与封孔材料重叠、岩性描述越线；标准数据表精简空白列并统一行高；仅允许读取内置模板；导入后自动检查数据；软件自动检查版本并支持在线更新。",
+  "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
+  "size_mb": 25
+}

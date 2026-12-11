@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import sys
+import threading
 import traceback
 from tkinter import (BOTTOM, E, END, HORIZONTAL, LEFT, RIGHT, TOP, VERTICAL, W, X, Y,
                      BOTH, Canvas, Entry, Frame, Label, Menu, Scrollbar, StringVar,
@@ -17,12 +18,12 @@ from tkinter import (BOTTOM, E, END, HORIZONTAL, LEFT, RIGHT, TOP, VERTICAL, W, 
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from . import chart as CH, excel_io, render as RN
+from . import chart as CH, excel_io, render as RN, updater as UP
 
 APP_NAME = "钻孔柱状图计算机辅助成图系统"
-APP_VER = "v2.1"
+APP_VER = UP.CURRENT_VERSION
 APP_TITLE = ""          # 不使用英文副标题（界面全中文）
-REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
+REPO_URL = UP.REPO_URL
 
 # 传统工程软件朴素灰配色（去装饰、去渐变）
 BG = "#f0f0f0"
@@ -252,6 +253,52 @@ class EditDialog(Toplevel):
         self.destroy()
 
 
+class NoticeDialog(Toplevel):
+    """朴素工程软件风格的提示对话框：标题栏 + 信息区 + 按钮区。
+
+    用于替代生硬的系统 messagebox（生成完成、数据检查、更新提示等），
+    左上角带软件图标，支持自定义按钮与回调。
+    """
+    def __init__(self, master, title, lines, buttons=None, width=560):
+        super().__init__(master)
+        self.title(title)
+        self.transient(master)
+        _set_window_icon(self)
+        self.resizable(False, False)
+        self.configure(bg=WHITE)
+        self.result = None
+
+        head = Frame(self, bg=CAPTION, height=46)
+        head.pack(fill=X)
+        Label(head, text=title, font=F_HEAD, bg=CAPTION, fg=WHITE).pack(
+            side=LEFT, padx=18, pady=10)
+
+        body = Frame(self, bg=WHITE)
+        body.pack(fill=BOTH, expand=True, padx=18, pady=14)
+        for text in lines:
+            if text is None:
+                Frame(body, height=8, bg=WHITE).pack(fill=X)
+                continue
+            fnt, fg = (F_BODY, FG)
+            if isinstance(text, tuple):
+                text, fnt, fg = text
+            Label(body, text=text, font=fnt, fg=fg, bg=WHITE,
+                  justify=LEFT, anchor=W, wraplength=width - 46).pack(
+                fill=X, anchor=W, pady=2)
+
+        bar = Frame(self, bg=BG, height=48)
+        bar.pack(fill=X)
+        buttons = buttons or [("关闭", None)]
+        for label, cmd in buttons:
+            ttk.Button(bar, text=label, width=12,
+                       command=(lambda c=cmd: (c() if c else None,
+                                               self.destroy())[1])).pack(
+                side=RIGHT, padx=(6, 12), pady=8)
+        _center_window(self, master)
+        self.grab_set()
+        self.focus_set()
+
+
 class AboutDialog(Toplevel):
     def __init__(self, master):
         super().__init__(master)
@@ -312,6 +359,65 @@ class App(Tk):
         self._build_ui()
         self._bind_keys()
         self.status("就绪：请执行【文件 → 导入数据文件】读入 .xls / .xlsx 钻孔数据，再执行【生成柱状图】")
+        # 每次启动自动检查版本（后台线程，不阻塞界面）；有新版则提示用户。
+        UP.cleanup_pending()
+        self.after(1200, self._startup_update_check)
+
+    # ------------------------------------------------------------------ 自动更新
+    def _startup_update_check(self):
+        def worker():
+            state, info = UP.check_update()
+            if state == "ok":
+                self.after(0, lambda: self._prompt_update(info, startup=True))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _prompt_update(self, info, startup=False):
+        ver = info.get("version", "")
+        notes = str(info.get("notes") or "").strip()
+        lines = [
+            ("发现新版本：%s（当前 %s）%s" % (
+                ver, APP_VER, "　—— 启动时自动检查" if startup else ""), F_HEAD, CAPTION),
+            None,
+            ("发布日期：%s" % info.get("date", "") if info.get("date") else ""),
+        ]
+        if notes:
+            lines += [None, ("更新内容：", F_HEAD, CAPTION), (notes, F_BODY, FG)]
+        lines += [None, ("确认后将自动下载并安装，无需手动访问 GitHub。", F_SMALL, MUTED)]
+        NoticeDialog(self, "软件更新", lines, width=600, buttons=[
+            ("立即更新", lambda: self._do_update(info)),
+            ("稍后", None),
+        ])
+
+    def _do_update(self, info):
+        url = info.get("url", "")
+        dest = UP.pending_update_path()
+        dlg = NoticeDialog(self, "正在下载更新", [
+            ("正在下载新版本，请稍候……", F_HEAD, CAPTION),
+            None,
+            ("下载完成后将自动安装并重新启动软件。", F_BODY, FG),
+        ], width=520, buttons=[("取消", None)])
+        dlg.result = False
+
+        def worker():
+            try:
+                def progress(r):
+                    self.after(0, lambda r=r: self.status(
+                        "正在下载更新：%d%%" % int(r * 100)))
+                UP.download(url, dest, progress)
+                self.after(0, lambda: self._finish_update(dest))
+            except Exception as e:
+                self.after(0, lambda e=e: messagebox.showerror(
+                    "更新失败", "下载更新包失败：\n%s" % e))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _finish_update(self, dest):
+        ok, msg = UP.install(dest)
+        if ok:
+            self.status(msg)
+            self.destroy()
+        else:
+            messagebox.showinfo("更新", msg)
 
     # ------------------------------------------------------------------ 导出目录配置
     def _config_path(self):
@@ -413,6 +519,7 @@ class App(Tk):
 
         me = Menu(mb, tearoff=0, font=F_BODY)
         me.add_command(label="修改选中记录...", command=self.edit_current)
+        me.add_command(label="数据检查　F6", command=self._run_data_check)
         me.add_command(label="刷新图面　F5", command=self.refresh)
         mb.add_cascade(label="编辑(E)", menu=me)
 
@@ -619,6 +726,7 @@ class App(Tk):
         self.bind_all("<Control-g>", lambda e: self.export_mapgis())
         self.bind_all("<F1>", lambda e: self.help())
         self.bind_all("<F5>", lambda e: self.refresh())
+        self.bind_all("<F6>", lambda e: self._run_data_check())
 
     # ------------------------------------------------------------------ 页签
     def _field(self, parent, row, col, label, key, width=20):
@@ -864,10 +972,44 @@ class App(Tk):
             self.status("已读入：%s ｜ 钻孔编号 %s ｜ 回次 %d ｜ 分层 %d" % (
                 os.path.basename(path), self.data["header"].get("hole", ""),
                 len(self.data["runs"]), len(self.data["layers"])))
+            self._run_data_check(auto=True)
         except Exception as e:
             self.progress.configure(value=0)
             messagebox.showerror("导入失败", "%s\n\n%s" % (e, traceback.format_exc(limit=2)))
             self.status("导入失败：" + str(e))
+
+    def _run_data_check(self, auto=False):
+        """读取完成后自动检查数据一致性，并把结果提示给用户。"""
+        if not self.data:
+            if not auto:
+                messagebox.showinfo("数据检查", "请先导入数据文件")
+            return
+        issues = excel_io.check_data(self.data)
+        errors = [x for x in issues if x[0] == "错误"]
+        hints = [x for x in issues if x[0] == "提示"]
+        self.status("数据检查完成：错误 %d 项，提示 %d 项" % (len(errors), len(hints)))
+        lines = [
+            ("检查结论：发现 %d 项错误、%d 项提示" % (len(errors), len(hints)),
+             F_HEAD, CAPTION),
+        ]
+        if not issues:
+            lines += [None, ("数据检查通过，未发现问题，可以生成柱状图。", F_BODY, FG)]
+        else:
+            if errors:
+                lines.append(None)
+                for _, item, msg in errors[:12]:
+                    lines.append(("〔错误〕%s：%s" % (item, msg), F_BODY, "#a1261b"))
+                if len(errors) > 12:
+                    lines.append(("……另有 %d 项错误" % (len(errors) - 12), F_SMALL, MUTED))
+            if hints:
+                lines.append(None)
+                for _, item, msg in hints[:12]:
+                    lines.append(("〔提示〕%s：%s" % (item, msg), F_BODY, "#8a6d00"))
+                if len(hints) > 12:
+                    lines.append(("……另有 %d 项提示" % (len(hints) - 12), F_SMALL, MUTED))
+            lines += [None, ("可在右侧“数据维护”页双击记录修改后，重新检查或生成。",
+                             F_SMALL, MUTED)]
+        NoticeDialog(self, "数据检查", lines, width=640)
 
     def export_mapgis(self):
         """生成柱状图：输出 MapGIS 点 / 线 / 区文件及工程文件。"""
@@ -893,15 +1035,28 @@ class App(Tk):
                                     os.path.basename(res["mpj"])))
             self.status("柱状图生成完成：%s（点%d / 线%d / 区%d）" % (
                 d, s["notes"], s["lines"], s["regions"]))
-            if messagebox.askyesno("生成完成", msg + "\n\n是否前往输出路径？"):
-                try:
-                    os.startfile(d)
-                except Exception:
-                    pass
+            NoticeDialog(self, "生成完成", [
+                ("柱状图已生成", F_HEAD, CAPTION),
+                None,
+                ("输出目录：%s" % d, F_BODY, FG),
+                ("点图元 %d 个　线图元 %d 个　区图元 %d 个" % (
+                    s["notes"], s["lines"], s["regions"]), F_BODY, FG),
+                None,
+                ("工程文件：%s" % os.path.basename(res["mpj"]), F_SMALL, MUTED),
+            ], width=560, buttons=[
+                ("打开输出目录", lambda: self._open_dir(d)),
+                ("关闭", None),
+            ])
         except Exception as e:
             self.progress.configure(value=0)
             messagebox.showerror("生成失败", "%s\n\n%s" % (e, traceback.format_exc(limit=2)))
             self.status("生成失败：" + str(e))
+
+    def _open_dir(self, path):
+        try:
+            os.startfile(path)
+        except Exception:
+            pass
 
     def download_template(self):
         src = _res(os.path.join("template", "钻孔柱状图数据模板.xlsx"))
@@ -935,7 +1090,7 @@ class App(Tk):
             "钻孔弯曲度测量结果表、孔深检查测量结果表。" % (APP_NAME, APP_VER))
 
     def software_update(self):
-        """软件更新：显示版本与更新方式，不自动下载、不连接客户端。"""
+        """软件更新：在线检查版本，发现新版自动下载并安装。"""
         dlg = Toplevel(self)
         dlg.title("软件更新")
         dlg.transient(self)
@@ -950,19 +1105,41 @@ class App(Tk):
         body.pack(fill=BOTH, expand=True)
         ttk.Label(body, text="当前版本：%s" % APP_VER, font=F_HEAD,
                   foreground=CAPTION).pack(anchor=W)
-        ttk.Label(body, text="源码仓库：" + REPO_URL, font=F_SMALL,
-                  foreground=FG, wraplength=430, justify=LEFT).pack(anchor=W, pady=(8, 4))
-        info = ("更新方式：\n"
-                "1. 在仓库页面查看最新版本与更新记录；\n"
-                "2. 源码用户可在项目目录执行 git pull 拉取更新；\n"
-                "3. 获取新版程序后覆盖交付目录中的可执行文件即可。\n\n"
-                "本功能只显示版本信息，不自动下载或安装。")
-        ttk.Label(body, text=info, font=F_BODY, justify=LEFT,
-                  wraplength=450).pack(anchor=W, pady=(4, 10))
-        ttk.Button(body, text="关闭", command=dlg.destroy, width=12).pack()
+        ttk.Label(body, text="检查在线版本，如有新版将自动下载并安装，无需手动下载。",
+                  font=F_SMALL, foreground=MUTED, wraplength=430,
+                  justify=LEFT).pack(anchor=W, pady=(8, 4))
+        status = ttk.Label(body, text="正在检查在线版本……", font=F_BODY,
+                           foreground=FG, wraplength=430, justify=LEFT)
+        status.pack(anchor=W, pady=(10, 6))
+        btn = ttk.Frame(body)
+        btn.pack(anchor=W, pady=(6, 0))
+        b_check = ttk.Button(btn, text="重新检查", width=12)
+        b_check.pack(side=LEFT, padx=(0, 8))
+        ttk.Button(btn, text="关闭", command=dlg.destroy, width=12).pack(side=LEFT)
         _center_window(dlg, self)
         dlg.grab_set()
         dlg.focus_set()
+
+        def worker(show_none=True):
+            state, info = UP.check_update()
+            if state == "ok":
+                dlg.after(0, lambda: (status.configure(
+                    text="发现新版本：%s\n%s" % (
+                        info.get("version", ""),
+                        str(info.get("notes") or "").strip())),
+                    b_check.configure(text="立即更新",
+                                      command=lambda: (dlg.destroy(),
+                                                       self._do_update(info)))))
+            elif state == "none":
+                dlg.after(0, lambda: status.configure(
+                    text="当前已是最新版本（%s）。" % info.get("version", APP_VER)))
+            else:
+                dlg.after(0, lambda: status.configure(
+                    text="检查失败：%s" % info.get("error", "网络不可用")))
+        b_check.configure(command=lambda: (status.configure(text="正在检查在线版本……"),
+                                           threading.Thread(target=worker,
+                                                            daemon=True).start()))
+        threading.Thread(target=worker, daemon=True).start()
 
     def about(self):
         AboutDialog(self)

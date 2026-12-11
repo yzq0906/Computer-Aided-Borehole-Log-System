@@ -86,7 +86,9 @@ def render(data: dict, scale=2.2, margin=28, template_dir=None):
             # 岩性描述的每一行都要左对齐，不要居中。
             step_w = max((n.w or n.h or 3.0) + (n.track or 0), 0.8)
             box_w = int(max(8.0, n.layout_w or 86) * scale)
-            max_chars = max(4, int(box_w / max(step_w * scale, 1)))
+            # 与 chart._rows() 用同一规则（留 1 字余量），否则预览里每行
+            # 比 MapGIS 多排一个字，文字会顶到描述列右边界。
+            max_chars = max(4, int(box_w / max(step_w * scale, 1)) - 1)
             rows = _wrap(text, max_chars)
             gap = max(2, int((n.line_gap or 1.2) * scale))
             line_h = size + gap
