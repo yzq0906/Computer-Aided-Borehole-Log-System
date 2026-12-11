@@ -14,7 +14,7 @@ import subprocess
 import sys
 import urllib.request
 
-CURRENT_VERSION = "v2.2"
+CURRENT_VERSION = "v2.3"
 REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 RAW_BASE = ("https://raw.githubusercontent.com/yzq0906/"
             "Computer-Aided-Borehole-Log-System/master")
@@ -41,7 +41,7 @@ def check_update(url=VERSION_URL):
         sep = "&" if "?" in url else "?"
         fetch_url = "%s%st=%d" % (url, sep, int(__import__("time").time()))
         req = urllib.request.Request(fetch_url,
-                                     headers={"User-Agent": "BoreholeLog/2.2"})
+                                     headers={"User-Agent": "BoreholeLog/2.3"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
             data = json.loads(resp.read().decode("utf-8", "ignore"))
     except Exception as e:
@@ -69,7 +69,7 @@ def _target_exe():
 
 def download(url, dest, progress=None):
     """下载更新包到 dest，返回 dest。progress(ratio) 可选回调。"""
-    req = urllib.request.Request(url, headers={"User-Agent": "BoreholeLog/2.2"})
+    req = urllib.request.Request(url, headers={"User-Agent": "BoreholeLog/2.3"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         total = int(resp.headers.get("Content-Length") or 0)
         done = 0

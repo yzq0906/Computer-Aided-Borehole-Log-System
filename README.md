@@ -49,9 +49,13 @@ git commit -m "说明本次修改"
 git push -u origin master
 ```
 
+## 作者
+
+杨了个羊　微信：YZQ09061219
+
 ## 版本
 
-v2.2
+v2.3
 
 ## 自动更新发布说明（维护者）
 
