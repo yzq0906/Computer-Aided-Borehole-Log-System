@@ -463,25 +463,28 @@ class ChartBuilder:
                 room = max(2.0, line_d - layer_top_d)
 
                 def _rows(h):
-                    mc = max(4, int(col_w / (h + ch_trk)) - 1)
+                    # 每行右端预留 4mm 安全边距：之前按版面满宽排字，
+                    # 字形右缘会贴到 230mm 右边界（看上去“越了一点”）。
+                    mc = max(4, int((col_w - 4.0) / (h + ch_trk)))
                     return max(1, math.ceil(len(desc) / mc)) if desc else 1
 
                 # 首选宽松行距 3.0（厚层同 ZK503）；放不下改紧凑 0.5
                 lg = 3.0
                 n_rows = _rows(ch_h)
                 block_h = (n_rows - 1) * (ch_h + lg) + ch_h
-                fits = (not desc) or (block_h <= room - 1.0)
+                # 层内要留出上下各 ≥2mm 净空，不能只留 0.5mm 贴线。
+                fits = (not desc) or (block_h <= room - 4.0)
                 if not fits:
                     lg = 0.5
                     block_h = (n_rows - 1) * (ch_h + lg) + ch_h
 
                 if fits:
-                    # 层内放得下：在本层区带内垂直居中
+                    # 层内放得下：在本层区带内垂直居中（fits 已保证上下≥2mm）
                     start_d = layer_top_d + pad_top + max(
                         0.0, (room - block_h) / 2.0 - pad_top)
                 else:
-                    # 写不下：从层顶起排，且不压上一层的错位横线
-                    start_d = max(layer_top_d + pad_top, prev_edge + 1.0)
+                    # 写不下：从层顶起排，且与上一层错位横线留 2mm 净空
+                    start_d = max(layer_top_d + pad_top, prev_edge + 2.0)
 
                 # 兜底：块底不越过图框底（极深孔末层）；此时才等比缩字
                 frame_d = max(line_d, float(end_depth or 0) * MM_PER_M)
@@ -506,10 +509,10 @@ class ChartBuilder:
                 # 描述列横线：本层真实底界；若文字块越过底界，则错位到
                 # 块底之下 1.2mm（不切末行），斜线连接由横线绘制段完成。
                 d_edge = line_d
-                if desc and start_d + block_h + 1.2 > line_d:
-                    # 横线压到文字块底之下 2.5mm（原 1.2mm 太贴近，渲染时
-                    # 字形下缘会与横线贴在一起，看上去像“越线”）。
-                    d_edge = start_d + block_h + 2.5
+                if desc and start_d + block_h + 3.5 > line_d:
+                    # 横线压到文字块底之下 3.5mm：字形下缘与横线之间留出
+                    # 明显净空，避免看起来像“文字越线/压线”。
+                    d_edge = start_d + block_h + 3.5
                 desc_edge[b] = d_edge
                 prev_edge = d_edge
                 prev = b

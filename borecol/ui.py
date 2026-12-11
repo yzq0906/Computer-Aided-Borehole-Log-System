@@ -306,7 +306,7 @@ class AboutDialog(Toplevel):
         self.transient(master)
         _set_window_icon(self)
         self.resizable(False, False)
-        self.geometry("520x360")
+        self.geometry("460x240")
         self.configure(bg=WHITE)
         head = Frame(self, bg=CAPTION, height=58)
         head.pack(fill=X)
@@ -315,19 +315,11 @@ class AboutDialog(Toplevel):
         Label(head, text=APP_VER, font=F_SUB, bg=CAPTION, fg=MUTED).pack(side=LEFT)
         body = ttk.Frame(self, padding=16)
         body.pack(fill=BOTH, expand=True)
-        info = (
-            "本系统用于钻孔柱状图的计算机辅助编绘。\n\n"
-            "以 ZK502 图面版式为基准，读入 .xls / .xlsx 钻孔数据，"
-            "生成柱状图成果：MapGIS 6.x 点文件（.WT）、线文件（.WL）、"
-            "区文件（.WP）及工程文件（.MPJ）。\n\n"
-            "数据项目包括：孔口座标、回次进尺、岩矿心长、回次采取率、"
-            "分层采取率、换层深度、分层厚度、采样情况、分析结果、"
-            "钻孔结构及封孔方法、钻孔弯曲度测量结果表、孔深检查测量结果表。\n\n"
-            "界面与提示均采用地质成图专业术语。"
-        )
-        ttk.Label(body, text=info, font=F_BODY, justify=LEFT,
-                  wraplength=470).pack(anchor=W, pady=(10, 10))
-        ttk.Button(body, text="关闭", command=self.destroy, width=12).pack()
+        ttk.Label(body, text="作者：杨了个羊", font=F_HEAD,
+                  foreground=CAPTION).pack(anchor=W, pady=(12, 4))
+        ttk.Label(body, text="微信：YZQ09061219", font=F_BODY,
+                  foreground=FG).pack(anchor=W)
+        ttk.Button(body, text="关闭", command=self.destroy, width=12).pack(pady=(14, 0))
         _center_window(self, master)
         self.grab_set()
         self.focus_set()
@@ -358,7 +350,7 @@ class App(Tk):
         self._build_style()
         self._build_ui()
         self._bind_keys()
-        self.status("就绪：请执行【文件 → 导入数据文件】读入 .xls / .xlsx 钻孔数据，再执行【生成柱状图】")
+        self.status("就绪")
         # 每次启动自动检查版本（后台线程，不阻塞界面）；有新版则提示用户。
         UP.cleanup_pending()
         self.after(1200, self._startup_update_check)
@@ -375,14 +367,13 @@ class App(Tk):
         ver = info.get("version", "")
         notes = str(info.get("notes") or "").strip()
         lines = [
-            ("发现新版本：%s（当前 %s）%s" % (
-                ver, APP_VER, "　—— 启动时自动检查" if startup else ""), F_HEAD, CAPTION),
+            ("发现新版本：%s（当前 %s）" % (ver, APP_VER), F_HEAD, CAPTION),
             None,
             ("发布日期：%s" % info.get("date", "") if info.get("date") else ""),
         ]
         if notes:
-            lines += [None, ("更新内容：", F_HEAD, CAPTION), (notes, F_BODY, FG)]
-        lines += [None, ("确认后将自动下载并安装，无需手动访问 GitHub。", F_SMALL, MUTED)]
+            lines += [None, (notes, F_BODY, FG)]
+        lines += [None, ("确认后自动下载安装。", F_SMALL, MUTED)]
         NoticeDialog(self, "软件更新", lines, width=600, buttons=[
             ("立即更新", lambda: self._do_update(info)),
             ("稍后", None),
@@ -509,18 +500,18 @@ class App(Tk):
         mb = Menu(self, font=F_BODY, bg=BAR)
 
         mf = Menu(mb, tearoff=0, font=F_BODY)
-        mf.add_command(label="导入数据文件...　Ctrl+O", command=self.import_excel)
-        mf.add_command(label="提取标准数据表...", command=self.download_template)
+        mf.add_command(label="导入数据文件", command=self.import_excel)
+        mf.add_command(label="提取标准数据表", command=self.download_template)
         mf.add_separator()
-        mf.add_command(label="生成柱状图...　Ctrl+G", command=self.export_mapgis)
+        mf.add_command(label="生成柱状图", command=self.export_mapgis)
         mf.add_separator()
         mf.add_command(label="退出", command=self.quit_app)
         mb.add_cascade(label="文件(F)", menu=mf)
 
         me = Menu(mb, tearoff=0, font=F_BODY)
-        me.add_command(label="修改选中记录...", command=self.edit_current)
-        me.add_command(label="数据检查　F6", command=self._run_data_check)
-        me.add_command(label="刷新图面　F5", command=self.refresh)
+        me.add_command(label="修改选中记录", command=self.edit_current)
+        me.add_command(label="数据检查", command=self._run_data_check)
+        me.add_command(label="刷新图面", command=self.refresh)
         mb.add_cascade(label="编辑(E)", menu=me)
 
         mv = Menu(mb, tearoff=0, font=F_BODY)
@@ -535,16 +526,16 @@ class App(Tk):
         mb.add_cascade(label="数据(D)", menu=md)
 
         mt = Menu(mb, tearoff=0, font=F_BODY)
-        mt.add_command(label="提取标准数据表...", command=self.download_template)
+        mt.add_command(label="提取标准数据表", command=self.download_template)
         mt.add_separator()
-        mt.add_command(label="生成柱状图...", command=self.export_mapgis)
+        mt.add_command(label="生成柱状图", command=self.export_mapgis)
         mb.add_cascade(label="工具(T)", menu=mt)
 
         mh = Menu(mb, tearoff=0, font=F_BODY)
-        mh.add_command(label="操作说明　F1", command=self.help)
+        mh.add_command(label="操作说明", command=self.help)
         mh.add_separator()
-        mh.add_command(label="软件更新...", command=self.software_update)
-        mh.add_command(label="关于 " + APP_NAME, command=self.about)
+        mh.add_command(label="软件更新", command=self.software_update)
+        mh.add_command(label="关于", command=self.about)
         mb.add_cascade(label="帮助(H)", menu=mh)
         self.configure(menu=mb)
 
@@ -1077,17 +1068,11 @@ class App(Tk):
             messagebox.showerror("导出失败", str(e))
 
     def help(self):
-        messagebox.showinfo(
-            "操作说明",
-            "%s %s\n\n"
-            "1. 执行【文件 → 导入数据文件】读入 .xls / .xlsx 钻孔数据。\n"
-            "2. 在左侧“工程浏览器”选择数据项；在右侧“数据维护”页双击记录进行修改。\n"
-            "3. 在“钻孔基本信息”页填写成图比例尺分母，图面同步换算。\n"
-            "4. 在中部“图面显示”窗口查看成果，可执行放大、缩小、全图显示。\n"
-            "5. 执行【文件 → 生成柱状图】输出 .WT/.WL/.WP/.MPJ（Ctrl+G）。\n\n"
-            "数据项按 ZK502 图面栏目名称设置：孔口座标、回次进尺、岩矿心长、\n"
-            "采取率、换层深度、分层厚度、采样情况、分析结果、钻孔结构及封孔方法、\n"
-            "钻孔弯曲度测量结果表、孔深检查测量结果表。" % (APP_NAME, APP_VER))
+        NoticeDialog(self, "操作说明", [
+            ("1. 导入数据文件", F_HEAD, CAPTION),
+            ("2. 修改选中记录", F_BODY, FG),
+            ("3. 生成柱状图", F_BODY, FG),
+        ], width=380, buttons=[("关闭", None)])
 
     def software_update(self):
         """软件更新：在线检查版本，发现新版自动下载并安装。"""
@@ -1105,10 +1090,7 @@ class App(Tk):
         body.pack(fill=BOTH, expand=True)
         ttk.Label(body, text="当前版本：%s" % APP_VER, font=F_HEAD,
                   foreground=CAPTION).pack(anchor=W)
-        ttk.Label(body, text="检查在线版本，如有新版将自动下载并安装，无需手动下载。",
-                  font=F_SMALL, foreground=MUTED, wraplength=430,
-                  justify=LEFT).pack(anchor=W, pady=(8, 4))
-        status = ttk.Label(body, text="正在检查在线版本……", font=F_BODY,
+        status = ttk.Label(body, text="正在检查……", font=F_BODY,
                            foreground=FG, wraplength=430, justify=LEFT)
         status.pack(anchor=W, pady=(10, 6))
         btn = ttk.Frame(body)
