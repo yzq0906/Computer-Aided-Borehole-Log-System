@@ -34,6 +34,19 @@ python -m PyInstaller 岩柱智绘.spec --noconfirm
 - `assets/`：图标
 - `使用说明.md`：用户手册
 
+## 仓库与更新
+
+- 仓库地址：https://github.com/yzq0906/Computer-Aided-Borehole-Log-System
+- 主分支：`master`
+
+后续更新源码后，推送到 GitHub：
+
+```bash
+git add .
+git commit -m "说明本次修改"
+git push -u origin master
+```
+
 ## 版本
 
 v2.0
