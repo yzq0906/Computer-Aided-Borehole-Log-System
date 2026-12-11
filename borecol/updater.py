@@ -37,7 +37,11 @@ def app_dir():
 def check_update(url=VERSION_URL):
     """返回 (状态, 信息字典)。状态：'ok' / 'none' / 'error'。"""
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "BoreholeLog/2.2"})
+        # 加时间戳避免 raw CDN 缓存旧清单（尤其版本刚发布时）。
+        sep = "&" if "?" in url else "?"
+        fetch_url = "%s%st=%d" % (url, sep, int(__import__("time").time()))
+        req = urllib.request.Request(fetch_url,
+                                     headers={"User-Agent": "BoreholeLog/2.2"})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
             data = json.loads(resp.read().decode("utf-8", "ignore"))
     except Exception as e:
