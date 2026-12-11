@@ -11,6 +11,7 @@ a = Analysis(
         'xlrd', 'openpyxl', 'PIL',
         'borecol.mapgis', 'borecol.mapgis_tmpl', 'borecol.prims',
         'borecol.excel_io', 'borecol.chart', 'borecol.render', 'borecol.ui',
+        'borecol.updater',
     ],
     hookspath=[],
     hooksconfig={},

@@ -451,7 +451,11 @@ class ChartBuilder:
                 # 之下，用一根斜线把前段分层线连到错位横线（用户参考图）。
                 st = copy.deepcopy(self.notes_tpl[DESC_STYLE_IDX[i % len(DESC_STYLE_IDX)]])
                 desc = str(ly.get("desc") or "")
-                col_w = 80.0                     # 原模板 layout_w=80
+                # 描述文字起点右移到 149.5mm：写不下时的 70° 斜线从 x=146
+                # 起、水平投影一般 <3mm，落在 x≈148~149，文字从 149.5 起排
+                # 就不会被斜线穿过；列宽相应收到 77.5mm，右缘仍为 227mm。
+                col_w = 77.5                     # 右缘 227mm 不变
+                desc_x = 149.5
                 ch_h, ch_trk = 3.0, 0.2          # 模板/ZK503 字高、字距
                 pad_top = 0.3                    # 首行距层顶
                 layer_top_d = prev * MM_PER_M          # 层顶深度 mm
@@ -492,7 +496,7 @@ class ChartBuilder:
                 st.h = ch_h
                 st.w = ch_h                        # 模板字宽=字高
                 st.track = ch_trk
-                st.x = 147.0                       # 列左端起排（照模板）
+                st.x = desc_x                      # 列左端起排（避开斜线）
                 st.y = PAGE_H - start_d - ch_h     # 首行文字顶 = start_d
                 st.is_layout = True
                 st.layout_w = col_w
@@ -503,7 +507,9 @@ class ChartBuilder:
                 # 块底之下 1.2mm（不切末行），斜线连接由横线绘制段完成。
                 d_edge = line_d
                 if desc and start_d + block_h + 1.2 > line_d:
-                    d_edge = start_d + block_h + 1.2
+                    # 横线压到文字块底之下 2.5mm（原 1.2mm 太贴近，渲染时
+                    # 字形下缘会与横线贴在一起，看上去像“越线”）。
+                    d_edge = start_d + block_h + 2.5
                 desc_edge[b] = d_edge
                 prev_edge = d_edge
                 prev = b
@@ -560,24 +566,34 @@ class ChartBuilder:
                 notes.append(_cell_note(cx, line_y, s, st.h, cw,
                                         st.layer, st.font_code))
 
-        # ---- 钻孔结构文字：只写封孔材料和孔径，不画任何花纹
-        # 列边界 3.5~16.5，文字一律在列内居中；材料在层段中部，
-        # 孔径数字标在该段顶部，二者不叠。
+        # ---- 钻孔结构文字：只写孔径和封孔材料，不画任何花纹
+        # 列边界 3.5~16.5，文字一律在【本段内部】居中，不压横线：
+        #   孔径贴近段顶横线内侧，材料贴近段底横线内侧，二者之间留空隙。
+        # 相邻结构段共用同一条边界横线，若沿用“压线”写法，上一段的材料
+        # 会与下一段的孔径叠在同一条线上；放在段内可彻底避免重叠。
         for stt in structs:
             d0 = float(stt.get("start") or 0)
             d1 = float(stt.get("end") or d0)
             mat = MATERIAL.get(int(_num(stt.get("material")) or 0), "")
             seg_h = (d1 - d0) * MM_PER_M
-            # 照 ZK503 实图：结构文字基线压在本段横线上——孔径压【段顶(自)线】，
-            # 材料压【段底(至)线】（参考 '130' y=-5、'水泥' y=-10）。
+            if seg_h <= 0:
+                continue
             top_y = PAGE_H - d0 * MM_PER_M
             bot_y = PAGE_H - d1 * MM_PER_M
-            # ZK503 实测：孔径(130/110/91)与封孔材料(水泥/泥球)均 4.0×4.0。
+            # ZK503 实测孔径/材料 4.0×4.0；段高不足时等比缩小，
+            # 使两段文字与上下横线各留 0.8mm、彼此之间至少留 1.6mm。
+            hh = 4.0
+            if mat and seg_h < 2 * hh + 3.2:
+                hh = max(1.6, (seg_h - 3.2) / 2.0)
+            elif not mat and seg_h < hh + 1.6:
+                hh = max(1.6, seg_h - 1.6)
             if stt.get("diameter") is not None:
-                notes.append(_cell_note(10.0, top_y, _fmt(stt["diameter"]),
-                                        4.0, 13.0, 1, 1))
-            if mat and seg_h >= 7.0:
-                notes.append(_cell_note(10.0, bot_y, mat, 4.0, 13.0, 1, 1))
+                # 基线 = 段顶横线下方 0.8mm 再下移一个字高（文字完整在段内）
+                notes.append(_cell_note(10.0, top_y - 0.8 - hh,
+                                        _fmt(stt["diameter"]), hh, 13.0, 1, 1))
+            if mat and seg_h >= 5.0:
+                # 材料基线 = 段底横线上方 0.8mm（文字完整在段内）
+                notes.append(_cell_note(10.0, bot_y + 0.8, mat, hh, 13.0, 1, 1))
 
         # ---- 底部两张测量表：按实际次数补齐行数，所有文字居中
         # 全部使用"表格自身列边界"排版，不套任何成品图的绝对坐标。
