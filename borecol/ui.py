@@ -21,26 +21,29 @@ from . import chart as CH, excel_io, render as RN
 
 APP_NAME = "钻孔柱状图计算机辅助成图系统"
 APP_VER = "v2.0"
-APP_TITLE = "Borehole Column CAD · MapGIS 成图"
+APP_TITLE = ""          # 不使用英文副标题（界面全中文）
+REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 
-BG = "#eceef1"
-BAR = "#e3e6ea"
-CAPTION = "#2b4b66"
-CAPTION2 = "#203b52"
-GROUP = "#f5f6f8"
-LINE = "#9da7b1"
+# 传统工程软件朴素灰配色（去装饰、去渐变）
+BG = "#f0f0f0"
+BAR = "#d9d9d9"
+CAPTION = "#2f3f52"
+CAPTION2 = "#2f3f52"
+GROUP = "#f4f4f4"
+LINE = "#a0a0a0"
 FG = "#1c2732"
 MUTED = "#596675"
-SEL = "#355e82"
+SEL = "#3a5a78"
 WHITE = "#ffffff"
-HOVER = "#dce6f0"
+HOVER = "#e6e6e6"
 
-F_TITLE = ("微软雅黑", 17, "bold")
-F_SUB = ("微软雅黑", 11)
-F_BODY = ("微软雅黑", 13)
-F_SMALL = ("微软雅黑", 12)
-F_HEAD = ("微软雅黑", 13, "bold")
-F_VAL = ("微软雅黑", 15, "bold")
+# 传统中文界面字体：正文宋体、标题黑体
+F_TITLE = ("黑体", 16, "bold")
+F_SUB = ("宋体", 11)
+F_BODY = ("宋体", 12)
+F_SMALL = ("宋体", 11)
+F_HEAD = ("黑体", 12, "bold")
+F_VAL = ("黑体", 14, "bold")
 
 # 默认术语（ZK502 图面原文）
 COL_CN = {
@@ -80,6 +83,32 @@ def _res(rel):
     else:
         base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, rel)
+
+
+def _set_window_icon(win):
+    """给任意顶层窗口设置软件图标（含各对话框左上角）。"""
+    try:
+        win.iconbitmap(_res(os.path.join("assets", "icon.ico")))
+    except Exception:
+        pass
+
+
+def _center_window(win, parent=None):
+    """把对话框居中于父窗口（或屏幕），传统软件的规整做法。"""
+    win.update_idletasks()
+    w, h = win.winfo_width(), win.winfo_height()
+    try:
+        if parent is not None:
+            px, py = parent.winfo_x(), parent.winfo_y()
+            pw, ph = parent.winfo_width(), parent.winfo_height()
+        else:
+            px, py = 0, 0
+            pw, ph = win.winfo_screenwidth(), win.winfo_screenheight()
+        x = px + (pw - w) // 2
+        y = py + (ph - h) // 2
+        win.geometry("+%d+%d" % (max(0, x), max(0, y)))
+    except Exception:
+        pass
 
 
 def _pil_font(size):
@@ -132,9 +161,11 @@ def _make_icon(key, size=16, color=SEL):
         line([(13, 14), (22, 14)], 2)
         poly([(18, 9), (23, 14), (18, 19)], fill=c)
     elif key in ("help", "about"):
-        ellipse(2, 2, 22, 22)
-        d.text((9 * S, 5 * S), "?" if key == "help" else "i",
-               fill=c, font=_pil_font(12 * S))
+        # 传统软件问号图标（几何绘制，不使用英文字母）
+        d.arc((4 * S, 3 * S, 20 * S, 19 * S), start=180, end=350, fill=c, width=2 * S)
+        d.arc((6 * S, 2 * S, 18 * S, 12 * S), start=180, end=0, fill=c, width=2 * S)
+        line([(12, 11), (12, 15)], 2)
+        d.ellipse((11 * S, 18 * S, 13 * S, 20 * S), fill=c)
     elif key == "basic":
         for y, x in ((7, 9), (13, 15), (19, 6)):
             line([(3, y), (21, y)])
@@ -192,6 +223,7 @@ class EditDialog(Toplevel):
         super().__init__(master)
         self.title(title)
         self.transient(master)
+        _set_window_icon(self)
         self.resizable(False, False)
         self.result = None
         self.vars = {}
@@ -211,6 +243,7 @@ class EditDialog(Toplevel):
         ttk.Button(btn, text="确定", command=self._ok, width=10).pack(side=LEFT, padx=6)
         ttk.Button(btn, text="取消", command=self.destroy, width=10).pack(side=LEFT, padx=6)
         self.bind("<Return>", lambda e: self._ok())
+        _center_window(self, master)
         self.grab_set()
         self.focus_set()
 
@@ -224,6 +257,7 @@ class AboutDialog(Toplevel):
         super().__init__(master)
         self.title("关于 " + APP_NAME)
         self.transient(master)
+        _set_window_icon(self)
         self.resizable(False, False)
         self.geometry("520x360")
         self.configure(bg=WHITE)
@@ -231,11 +265,9 @@ class AboutDialog(Toplevel):
         head.pack(fill=X)
         Label(head, text=APP_NAME, font=F_TITLE, bg=CAPTION, fg=WHITE).pack(
             side=LEFT, padx=(18, 8), pady=10)
-        Label(head, text=APP_VER, font=F_SUB, bg=CAPTION, fg="#c9dcea").pack(side=LEFT)
+        Label(head, text=APP_VER, font=F_SUB, bg=CAPTION, fg=MUTED).pack(side=LEFT)
         body = ttk.Frame(self, padding=16)
         body.pack(fill=BOTH, expand=True)
-        ttk.Label(body, text=APP_TITLE, font=F_HEAD,
-                  foreground=CAPTION).pack(anchor=W)
         info = (
             "本系统用于钻孔柱状图的计算机辅助编绘。\n\n"
             "以 ZK502 图面版式为基准，读入 .xls / .xlsx 钻孔数据，"
@@ -249,6 +281,7 @@ class AboutDialog(Toplevel):
         ttk.Label(body, text=info, font=F_BODY, justify=LEFT,
                   wraplength=470).pack(anchor=W, pady=(10, 10))
         ttk.Button(body, text="关闭", command=self.destroy, width=12).pack()
+        _center_window(self, master)
         self.grab_set()
         self.focus_set()
 
@@ -263,24 +296,54 @@ class App(Tk):
             self.call("tk", "scaling", scale)
         except Exception:
             pass
-        self.title("%s %s  ——  %s" % (APP_NAME, APP_VER, APP_TITLE))
+        self.title("%s %s" % (APP_NAME, APP_VER))
         self.geometry("1600x940")
         self.minsize(1200, 700)
         self.configure(bg=BG)
-        try:
-            self.iconbitmap(_res(os.path.join("assets", "icon.ico")))
-        except Exception:
-            pass
+        _set_window_icon(self)
         self.data = None
         self.preview_img = None
         self._zoom = 1.0
         self._icons = {}
         self._nav_busy = False
         self.zoom_var = StringVar(value="100%")
+        self.export_dir = self._load_export_dir()
         self._build_style()
         self._build_ui()
         self._bind_keys()
         self.status("就绪：请执行【文件 → 导入数据文件】读入 .xls / .xlsx 钻孔数据，再执行【生成柱状图】")
+
+    # ------------------------------------------------------------------ 导出目录配置
+    def _config_path(self):
+        """配置文件放在程序目录（打包后即可执行文件同目录），便于记住导出路径。"""
+        if getattr(sys, "frozen", False):
+            base = os.path.dirname(sys.executable)
+        else:
+            base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        return os.path.join(base, "软件配置.ini")
+
+    def _load_export_dir(self):
+        try:
+            import configparser
+            cp = configparser.ConfigParser()
+            cp.read(self._config_path(), encoding="utf-8")
+            p = cp.get("输出", "导出目录", fallback="")
+            return p if p and os.path.isdir(p) else ""
+        except Exception:
+            return ""
+
+    def _save_export_dir(self, path):
+        try:
+            import configparser
+            cp = configparser.ConfigParser()
+            cp.read(self._config_path(), encoding="utf-8")
+            if not cp.has_section("输出"):
+                cp.add_section("输出")
+            cp.set("输出", "导出目录", path)
+            with open(self._config_path(), "w", encoding="utf-8") as f:
+                cp.write(f)
+        except Exception:
+            pass
 
     # ------------------------------------------------------------------ 图标
     def icon(self, key, size=16, color=SEL):
@@ -373,36 +436,25 @@ class App(Tk):
         mh = Menu(mb, tearoff=0, font=F_BODY)
         mh.add_command(label="操作说明　F1", command=self.help)
         mh.add_separator()
+        mh.add_command(label="软件更新...", command=self.software_update)
         mh.add_command(label="关于 " + APP_NAME, command=self.about)
         mb.add_cascade(label="帮助(H)", menu=mh)
         self.configure(menu=mb)
 
     # ------------------------------------------------------------------ 界面
     def _build_ui(self):
-        # 标题栏
-        head = Frame(self, bg=CAPTION, height=44)
-        head.pack(side=TOP, fill=X)
-        Label(head, image=self.icon("chart", 26, WHITE), bg=CAPTION).pack(
-            side=LEFT, padx=(12, 8), pady=8)
-        Label(head, text=APP_NAME, font=F_TITLE, bg=CAPTION,
-              fg=WHITE).pack(side=LEFT, pady=8)
-        Label(head, text=APP_VER, font=F_SUB, bg=CAPTION,
-              fg="#c9dcea").pack(side=LEFT, padx=(8, 12), pady=(13, 0))
-        Frame(head, bg="#5b7e9c", width=1).pack(side=LEFT, fill=Y, pady=8)
-        Label(head, text=APP_TITLE, font=F_SUB, bg=CAPTION,
-              fg="#c9dcea").pack(side=LEFT, padx=(12, 0))
-
+        # 传统工程软件布局：菜单栏直接置顶，不使用装饰性彩色横幅。
         self._build_menu()
 
         # 标准工具栏（成图系统常见的分段式工具条）
         bar = Frame(self, bg=BAR, height=40, relief="groove", bd=1)
         bar.pack(side=TOP, fill=X)
-        self._tool_button(bar, "open", "导入数据", self.import_excel)
-        self._tool_button(bar, "template", "标准数据表", self.download_template, sep=True)
-        self._tool_button(bar, "zoom_in", "放大", lambda: self._zoom_by(1.25), sep=True)
-        self._tool_button(bar, "zoom_out", "缩小", lambda: self._zoom_by(0.8))
-        self._tool_button(bar, "fit", "全图", self.fit_preview)
-        self._tool_button(bar, "refresh", "刷新", self.refresh)
+        self._tool_button(bar, "open", "导入数据文件", self.import_excel)
+        self._tool_button(bar, "template", "提取标准数据表", self.download_template, sep=True)
+        self._tool_button(bar, "zoom_in", "放大图面", lambda: self._zoom_by(1.25), sep=True)
+        self._tool_button(bar, "zoom_out", "缩小图面", lambda: self._zoom_by(0.8))
+        self._tool_button(bar, "fit", "全图显示", self.fit_preview)
+        self._tool_button(bar, "refresh", "刷新图面", self.refresh)
         self._tool_button(bar, "generate", "生成柱状图", self.export_mapgis, sep=True)
 
         # 主体：左工程浏览器 / 中图面 / 右数据维护
@@ -420,9 +472,9 @@ class App(Tk):
         self.after(120, self._init_sashes)
 
         # ---- 工程浏览器
-        nav_head = Frame(left, bg="#dfe5eb", height=28)
+        nav_head = Frame(left, bg=BAR, height=28)
         nav_head.pack(fill=X)
-        Label(nav_head, text="工程浏览器", font=F_HEAD, bg="#dfe5eb",
+        Label(nav_head, text="工程浏览器", font=F_HEAD, bg=BAR,
               fg=CAPTION).pack(side=LEFT, padx=8)
         nav_wrap = ttk.Frame(left)
         nav_wrap.pack(fill=BOTH, expand=True, padx=3, pady=(3, 0))
@@ -455,9 +507,9 @@ class App(Tk):
         self._build_preview(center)
 
         # ---- 数据维护（右侧停靠面板）
-        dh = Frame(right, bg="#dfe5eb", height=28)
+        dh = Frame(right, bg=BAR, height=28)
         dh.pack(fill=X)
-        Label(dh, text="数据维护", font=F_HEAD, bg="#dfe5eb",
+        Label(dh, text="数据维护", font=F_HEAD, bg=BAR,
               fg=CAPTION).pack(side=LEFT, padx=8)
         self.nb = ttk.Notebook(right, style="Work.TNotebook")
         self.nb.pack(fill=BOTH, expand=True, padx=4, pady=(3, 4))
@@ -510,8 +562,8 @@ class App(Tk):
             side=LEFT, padx=(9, 4))
         Label(head, text="图面显示", font=F_HEAD, bg=WHITE, fg=CAPTION).pack(
             side=LEFT)
-        self._tool_button(head, "fit", "全图", self.fit_preview)
-        self._tool_button(head, "refresh", "刷新", self.refresh)
+        self._tool_button(head, "fit", "全图显示", self.fit_preview)
+        self._tool_button(head, "refresh", "刷新图面", self.refresh)
         Label(head, textvariable=self.zoom_var, font=F_SMALL, bg=WHITE,
               fg=MUTED).pack(side=RIGHT, padx=(0, 9))
 
@@ -823,22 +875,29 @@ class App(Tk):
             messagebox.showinfo("提示", "请先导入数据文件")
             return
         self.collect_ui()
-        d = filedialog.askdirectory(title="选择柱状图成果输出目录")
+        d = filedialog.askdirectory(
+            title="选择柱状图成果输出目录",
+            initialdir=self.export_dir if self.export_dir and os.path.isdir(self.export_dir) else None)
         if not d:
             return
+        self.export_dir = d
+        self._save_export_dir(d)
         self.status("正在生成柱状图（MapGIS 点 / 线 / 区文件及工程文件）...")
         self.progress.configure(value=30)
         try:
             res = CH.export(self.data, d, base_name=self.data["header"].get("hole") or "ZK")
             self.progress.configure(value=100)
             s = res["stats"]
-            messagebox.showinfo(
-                "生成完成",
-                "柱状图已生成：\n%s\n\n点图元 %d 个\n线图元 %d 个\n区图元 %d 个\n\n"
-                "工程文件：%s" % (d, s["notes"], s["lines"], s["regions"],
-                                 os.path.basename(res["mpj"])))
+            msg = ("柱状图已生成：\n%s\n\n点图元 %d 个\n线图元 %d 个\n区图元 %d 个\n\n"
+                   "工程文件：%s" % (d, s["notes"], s["lines"], s["regions"],
+                                    os.path.basename(res["mpj"])))
             self.status("柱状图生成完成：%s（点%d / 线%d / 区%d）" % (
                 d, s["notes"], s["lines"], s["regions"]))
+            if messagebox.askyesno("生成完成", msg + "\n\n是否前往输出路径？"):
+                try:
+                    os.startfile(d)
+                except Exception:
+                    pass
         except Exception as e:
             self.progress.configure(value=0)
             messagebox.showerror("生成失败", "%s\n\n%s" % (e, traceback.format_exc(limit=2)))
@@ -874,6 +933,36 @@ class App(Tk):
             "数据项按 ZK502 图面栏目名称设置：孔口座标、回次进尺、岩矿心长、\n"
             "采取率、换层深度、分层厚度、采样情况、分析结果、钻孔结构及封孔方法、\n"
             "钻孔弯曲度测量结果表、孔深检查测量结果表。" % (APP_NAME, APP_VER))
+
+    def software_update(self):
+        """软件更新：显示版本与更新方式，不自动下载、不连接客户端。"""
+        dlg = Toplevel(self)
+        dlg.title("软件更新")
+        dlg.transient(self)
+        _set_window_icon(dlg)
+        dlg.resizable(False, False)
+        dlg.configure(bg=WHITE)
+        head = Frame(dlg, bg=CAPTION, height=46)
+        head.pack(fill=X)
+        Label(head, text="软件更新", font=F_HEAD, bg=CAPTION,
+              fg=WHITE).pack(side=LEFT, padx=16, pady=10)
+        body = ttk.Frame(dlg, padding=16)
+        body.pack(fill=BOTH, expand=True)
+        ttk.Label(body, text="当前版本：%s" % APP_VER, font=F_HEAD,
+                  foreground=CAPTION).pack(anchor=W)
+        ttk.Label(body, text="源码仓库：" + REPO_URL, font=F_SMALL,
+                  foreground=FG, wraplength=430, justify=LEFT).pack(anchor=W, pady=(8, 4))
+        info = ("更新方式：\n"
+                "1. 在仓库页面查看最新版本与更新记录；\n"
+                "2. 源码用户可在项目目录执行 git pull 拉取更新；\n"
+                "3. 获取新版程序后覆盖交付目录中的可执行文件即可。\n\n"
+                "本功能只显示版本信息，不自动下载或安装。")
+        ttk.Label(body, text=info, font=F_BODY, justify=LEFT,
+                  wraplength=450).pack(anchor=W, pady=(4, 10))
+        ttk.Button(body, text="关闭", command=dlg.destroy, width=12).pack()
+        _center_window(dlg, self)
+        dlg.grab_set()
+        dlg.focus_set()
 
     def about(self):
         AboutDialog(self)

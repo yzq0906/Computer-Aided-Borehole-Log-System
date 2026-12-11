@@ -418,75 +418,76 @@ class ChartBuilder:
         prev_end = 0.0
         for run in runs:
             end = float(run.get("end", 0) or 0)
-            # 数值放在该回次区带（上一回次线~本回次线）的垂直正中
-            cy = PAGE_H - (prev_end + end) / 2.0 * MM_PER_M
+            # 照 ZK503 实图：回次数值基线压在本回次【底界横线】上
+            # （参考 '1/0.00/0.50/0.46/92.00' 的 y 全为 -5.0，即 0.5m 线）。
+            line_y = PAGE_H - end * MM_PER_M
             for cx, key, cw in r_cols:
                 v = (_fmt2(run.get(key)) if key != "no" else _fmt(run.get(key)))
-                notes.append(_cell_center_note(cx, cy, v, style.h, cw,
-                                               style.layer, style.font_code))
+                notes.append(_cell_note(cx, line_y, v, style.h, cw,
+                                        style.layer, style.font_code))
             prev_end = end
 
         # ---- 分层：分层采取率 / 厚度 / 换层深度 / 层位 + 岩性描述
         l_cols = [(85.0, "recovery", 9.0), (95.0, "thickness", 9.0),
                   (105.0, "boundary", 9.0), (115.0, "no", 9.0)]
         style = self.notes_tpl[61]
-        desc_edge = {}    # 界线深度(m) -> 描述列内横线深度(mm)：恒为本层底界
+        desc_edge = {}    # 层底深度(m) -> 描述列内横线深度(mm)，写不下时错位到块底之下
         if layers:
             prev = 0.0
+            prev_edge = 0.0       # 上一层描述列横线（错位后）的深度 mm
             bounds = [float(l.get("boundary") or 0) for l in layers]
             for i, ly in enumerate(layers):
                 b = bounds[i]
                 # 分层采取率/厚度/换层深度/层位：照 ZK503 实图，字基线压在
-                # 本层【底界线】上（参考 0.5m→y-5.0、3.0m→-30.0、95.3m→-953.0），
-                # 而不是放在层区带正中。用层底深度的图面 y 作基线。
+                # 本层【底界线】上（参考 0.5m→y-5.0、3.0m→-30.0、95.3m→-953.0）。
                 line_y = PAGE_H - b * MM_PER_M
                 for cx, key, cw in l_cols:
                     v = (_fmt2(ly.get(key)) if key != "no" else _fmt(ly.get(key)))
                     notes.append(_cell_note(cx, line_y, v, style.h, cw,
                                             style.layer, style.font_code))
-                # 描述：严格装在本层【顶界~底界】之内，不溢出、不压横线
-                # （用户 2026-12-11：要确保在里面）。做法：先按 ZK503 字参
-                # 3.0×3.0 / 字距0.2 / 版面宽80 试排；放不下时优先收紧行距，
-                # 仍放不下则整体等比缩字，直到文字块完全落入层内。
+                # 描述：按 ZK503 字参 3.0×3.0 / 字距0.2 / 版面宽80 排版。
+                # 层内放得下 → 宽松行距并垂直居中；写不下 → 保持字号、收
+                # 紧行距，文字顺延到下层空间，描述列横线错位到文字块底
+                # 之下，用一根斜线把前段分层线连到错位横线（用户参考图）。
                 st = copy.deepcopy(self.notes_tpl[DESC_STYLE_IDX[i % len(DESC_STYLE_IDX)]])
                 desc = str(ly.get("desc") or "")
                 col_w = 80.0                     # 原模板 layout_w=80
                 ch_h, ch_trk = 3.0, 0.2          # 模板/ZK503 字高、字距
                 pad_top = 0.3                    # 首行距层顶
-                pad_bot = 0.6                    # 末行距层底横线（防切字）
                 layer_top_d = prev * MM_PER_M          # 层顶深度 mm
                 line_d = b * MM_PER_M                  # 本层界线深度 mm
-                room = max(2.0, line_d - layer_top_d - pad_top - pad_bot)
+                room = max(2.0, line_d - layer_top_d)
 
-                # 每行字数与 render.py/MapGIS 折行口径一致；为防 MapGIS 比
-                # 预览多折一行，按 floor 再留 1 字余量（mc 取小不取大）。
                 def _rows(h):
                     mc = max(4, int(col_w / (h + ch_trk)) - 1)
                     return max(1, math.ceil(len(desc) / mc)) if desc else 1
 
-                def _block(h, gap):
-                    # render.py 的 gap 有 2 像素下限，scale=2 时约 1mm；
-                    # 字符步进也按像素取整，比 MapGIS 的毫米模型略宽。
-                    # 用 1.15 的保守系数估算，宁可略缩也不压线。
-                    return (n_rows - 1) * (h + max(gap, 1.0)) * 1.15 + h
-
-                lg = 3.0                          # 首选宽松行距（厚层同 ZK503）
+                # 首选宽松行距 3.0（厚层同 ZK503）；放不下改紧凑 0.5
+                lg = 3.0
                 n_rows = _rows(ch_h)
-                block_h = _block(ch_h, lg)
-                if block_h > room:
-                    # 收紧行距到最小 0.5（薄层连排）
+                block_h = (n_rows - 1) * (ch_h + lg) + ch_h
+                fits = (not desc) or (block_h <= room - 1.0)
+                if not fits:
                     lg = 0.5
-                    n_rows = _rows(ch_h)
-                    block_h = _block(ch_h, lg)
-                while block_h > room and ch_h > 1.6:
-                    # 仍放不下：等比缩字（缩字后每行能排更多，行数会减少）
-                    ch_h = max(1.6, ch_h - 0.1)
+                    block_h = (n_rows - 1) * (ch_h + lg) + ch_h
+
+                if fits:
+                    # 层内放得下：在本层区带内垂直居中
+                    start_d = layer_top_d + pad_top + max(
+                        0.0, (room - block_h) / 2.0 - pad_top)
+                else:
+                    # 写不下：从层顶起排，且不压上一层的错位横线
+                    start_d = max(layer_top_d + pad_top, prev_edge + 1.0)
+
+                # 兜底：块底不越过图框底（极深孔末层）；此时才等比缩字
+                frame_d = max(line_d, float(end_depth or 0) * MM_PER_M)
+                if start_d + block_h > frame_d - 3.0 and n_rows > 1:
+                    k = max(0.4, (frame_d - 3.0 - start_d) / block_h)
+                    ch_h = max(1.6, ch_h * k)
                     ch_trk = min(0.2, ch_h * 0.067)
                     n_rows = _rows(ch_h)
-                    block_h = _block(ch_h, lg)
-                # 垂直居中于本层可用区带；底部再退 pad_bot 留白
-                start_d = layer_top_d + pad_top + max(
-                    0.0, (room - block_h) / 2.0)
+                    block_h = (n_rows - 1) * (ch_h + lg) + ch_h
+
                 st.text = desc
                 st.h = ch_h
                 st.w = ch_h                        # 模板字宽=字高
@@ -498,8 +499,13 @@ class ChartBuilder:
                 st.layout_h = block_h
                 st.line_gap = lg
                 notes.append(st)
-                # 横线恒在本层真实底界，不再错位、不再画斜引线。
-                desc_edge[b] = line_d
+                # 描述列横线：本层真实底界；若文字块越过底界，则错位到
+                # 块底之下 1.2mm（不切末行），斜线连接由横线绘制段完成。
+                d_edge = line_d
+                if desc and start_d + block_h + 1.2 > line_d:
+                    d_edge = start_d + block_h + 1.2
+                desc_edge[b] = d_edge
+                prev_edge = d_edge
                 prev = b
             # 说明：不再输出"合计行"。原合计被画在终孔深度处，与最后一层的
             # 分层采取率/分层厚度/换层深度完全重合，出现"两个数值叠在一起"。
@@ -525,13 +531,12 @@ class ChartBuilder:
         for sp in samples:
             s0 = _num(sp.get("start"))
             s1 = _num(sp.get("end"))
-            if s0 is not None and s1 is not None and s1 > s0:
-                dep_mid = (s0 + s1) / 2.0
-            else:
-                dep_mid = (s1 if s1 is not None else (s0 or 0))
-            cy = PAGE_H - float(dep_mid) * MM_PER_M
+            # 照 ZK503 实图：样品数值基线压在采样段【底界横线】上
+            # （参考 KY1-2 y=-169.18、KY2-3 y=-564.30，与该样品"至"深度线重合）。
+            dep_end = s1 if s1 is not None else (s0 or 0)
+            line_y = PAGE_H - float(dep_end) * MM_PER_M
             # 柱状图内的样号标记：紧贴岩性描述左列线(x=147)的右侧，
-            # 左端对齐 x=147.8，垂直居中于采样段。
+            # 基线同样压在采样段底界横线上。
             if sp.get("no") not in (None, ""):
                 s_no = _fmt(sp.get("no"))
                 # ZK503 实测：样号标记 KY1-1 等一律 2.0×2.0 满宽、字距 0。
@@ -541,7 +546,7 @@ class ChartBuilder:
                 need = MG.mgis_text_width(s_no, hh, ww, 0.0)
                 if need > 8.0 and need > 0:
                     ww = max(1.0, hh * 8.0 / need)
-                notes.append(_note(147.8, cy - hh / 2.0, s_no, hh, ww,
+                notes.append(_note(147.8, line_y, s_no, hh, ww,
                                    st_in.layer, st_in.font_code))
             for cx, key, st, cw, numeric in SAMPLE_COLS:
                 if key == "analysis_no" and cx == 255.0:
@@ -552,8 +557,8 @@ class ChartBuilder:
                 if v in (None, ""):
                     continue
                 s = _fmt2(v) if numeric else _fmt(v)
-                notes.append(_cell_center_note(
-                    cx, cy, s, st.h, cw, st.layer, st.font_code))
+                notes.append(_cell_note(cx, line_y, s, st.h, cw,
+                                        st.layer, st.font_code))
 
         # ---- 钻孔结构文字：只写封孔材料和孔径，不画任何花纹
         # 列边界 3.5~16.5，文字一律在列内居中；材料在层段中部，
@@ -563,16 +568,16 @@ class ChartBuilder:
             d1 = float(stt.get("end") or d0)
             mat = MATERIAL.get(int(_num(stt.get("material")) or 0), "")
             seg_h = (d1 - d0) * MM_PER_M
-            mid = PAGE_H - (d0 + d1) / 2.0 * MM_PER_M
-            # 同一层段内“孔径在上、材料在下”，两行间距随层高调整，
-            # 短层段也不叠字；层高不足 7mm 时只保留孔径。
-            off = min(4.0, max(2.2, seg_h * 0.22))
+            # 照 ZK503 实图：结构文字基线压在本段横线上——孔径压【段顶(自)线】，
+            # 材料压【段底(至)线】（参考 '130' y=-5、'水泥' y=-10）。
+            top_y = PAGE_H - d0 * MM_PER_M
+            bot_y = PAGE_H - d1 * MM_PER_M
             # ZK503 实测：孔径(130/110/91)与封孔材料(水泥/泥球)均 4.0×4.0。
             if stt.get("diameter") is not None:
-                notes.append(_cell_note(10.0, mid + off, _fmt(stt["diameter"]),
+                notes.append(_cell_note(10.0, top_y, _fmt(stt["diameter"]),
                                         4.0, 13.0, 1, 1))
             if mat and seg_h >= 7.0:
-                notes.append(_cell_note(10.0, mid - off, mat, 4.0, 13.0, 1, 1))
+                notes.append(_cell_note(10.0, bot_y, mat, 4.0, 13.0, 1, 1))
 
         # ---- 底部两张测量表：按实际次数补齐行数，所有文字居中
         # 全部使用"表格自身列边界"排版，不套任何成品图的绝对坐标。
@@ -753,9 +758,20 @@ class ChartBuilder:
             y = -dep * MM_PER_M
             if abs(y - body_bottom) < 0.1:   # 终孔线与图框底线重合
                 continue
-            # 描述列内的横线始终与分层线齐平（描述已严格装在本层内，
-            # 不再错位、不画斜线）。
-            lines.append(_line([(80.0, y), (230.0, y)], 0.2))
+            # 描述写不下时：左段横线(80→146)在真实层界，斜线向下拉到
+            # 描述块底，再接右段横线(错位处→230)。斜线方位正北160°/正东
+            # 70°，即与水平成 70°，落差=水平投影×tan70°。
+            d_edge = desc_edge.get(dep, dep * MM_PER_M)
+            if d_edge > dep * MM_PER_M + 0.05:
+                drop = d_edge - dep * MM_PER_M
+                run = drop / math.tan(math.radians(70.0))
+                xd = min(230.0, 146.0 + run)
+                y2 = -d_edge
+                lines.append(_line([(80.0, y), (146.0, y)], 0.2))
+                lines.append(_line([(146.0, y), (xd, y2)], 0.2))
+                lines.append(_line([(xd, y2), (230.0, y2)], 0.2))
+            else:
+                lines.append(_line([(80.0, y), (230.0, y)], 0.2))
         # 钻孔结构：每一段按孔径画两条竖线，孔径变化处用台阶横线连接。
         # 孔径直径(mm)→图上宽度：半宽 = 直径/20（130→6.5、110→5.5、91→4.55），
         # 与成品图一致（x=3.5/16.5、4.5/15.5、5.45/14.55）。不画任何花纹。
