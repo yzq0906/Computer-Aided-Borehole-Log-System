@@ -22,6 +22,6 @@ assets/
 
 # 仅保留当前版本的发布分卷（发布时需 git add -f）
 releases/*.exe.*
-!releases/BoreholeLogSystem_v2.9.1.exe.1
-!releases/BoreholeLogSystem_v2.9.1.exe.2
-!releases/BoreholeLogSystem_v2.9.1.exe.3
+!releases/BoreholeLogSystem_v2.9.2.exe.1
+!releases/BoreholeLogSystem_v2.9.2.exe.2
+!releases/BoreholeLogSystem_v2.9.2.exe.3

@@ -3,7 +3,7 @@
 面向地质勘查与钻孔编录的 Windows 桌面成图软件。读入钻孔数据工作表（`.xls` / `.xlsx`），自动生成柱状图成果：点文件 `.WT`、线文件 `.WL`、区文件 `.WP` 及工程文件 `.MPJ`。MapGIS 二进制格式由软件直接读写，无需安装 MapGIS 或 COM 组件。
 
 - 官方网站：<https://yzq0906.github.io/Computer-Aided-Borehole-Log-System/>
-- 当前版本：v2.9.1（2026-12-14）
+- 当前版本：v2.9.2（2026-12-14）
 - 授权方式：免费使用
 
 ## 功能特性
@@ -37,6 +37,7 @@
 
 | 版本 | 日期 | 主要内容 |
 |---|---|---|
+| v2.9.2 | 2026-12-14 | 调大界面字号与表格行高，提升文字可读性 |
 | v2.9.1 | 2026-12-14 | 界面改为现代浅色主题；新增官网及菜单入口；更新提示列出本次更新内容 |
 | v2.8 | 2026-12-14 | 更新回退源调整，避免 CDN 缓存旧清单 |
 | v2.7 | 2026-12-14 | 新增自定义表头 |
@@ -55,6 +56,6 @@
 `borecol/updater.py` 从仓库根目录 `version.json` 读取版本清单，依次回退 GitHub raw、GitHub API、gh-proxy、jsDelivr、Gcore jsDelivr。发布新版步骤：
 
 1. 更新 `borecol/updater.py` 中 `CURRENT_VERSION`，以及 `hydrocol` 中的版本常量与 `.spec` 版本资源；
-2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，拆分为带版本号的分卷（每份小于 20 MB），如 `releases/BoreholeLogSystem_v2.9.1.exe.1` / `.2` / `.3`；
+2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，拆分为带版本号的分卷（每份小于 20 MB），如 `releases/BoreholeLogSystem_v2.9.2.exe.1` / `.2` / `.3`；
 3. 更新 `version.json` 的 `version`、`date`、`changes`（更新内容列表，采用规范术语）、`notes`、`parts`、`part_sizes`、`sha256`；
 4. 提交并推送，客户端启动或点【帮助 → 软件更新】即可自动下载、合并、校验并安装。
