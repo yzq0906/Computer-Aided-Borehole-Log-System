@@ -361,6 +361,10 @@ class App(Tk):
             state, info = UP.check_update()
             if state == "ok":
                 self.after(0, lambda: self._prompt_update(info, startup=True))
+            elif state == "error":
+                self.after(0, lambda: self.status(
+                    "版本检查未成功：%s（可点【帮助 → 软件更新】重试）" %
+                    str(info.get("error") or "网络不可用")[:80]))
         threading.Thread(target=worker, daemon=True).start()
 
     def _prompt_update(self, info, startup=False):
@@ -394,11 +398,14 @@ class App(Tk):
                 def progress(r):
                     self.after(0, lambda r=r: self.status(
                         "正在下载更新：%d%%" % int(r * 100)))
-                UP.download(url, dest, progress)
+                UP.download(url, dest, progress, info=info)
                 self.after(0, lambda: self._finish_update(dest))
             except Exception as e:
-                self.after(0, lambda e=e: messagebox.showerror(
-                    "更新失败", "下载更新包失败：\n%s" % e))
+                self.after(0, lambda e=e: NoticeDialog(self, "更新失败", [
+                    ("下载更新包失败", F_HEAD, CAPTION),
+                    None,
+                    (str(e), F_BODY, FG),
+                ], width=560, buttons=[("关闭", None)]))
 
         threading.Thread(target=worker, daemon=True).start()
 
