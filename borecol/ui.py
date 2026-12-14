@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import threading
 import traceback
@@ -30,7 +31,7 @@ def _set_app_user_model_id():
     try:
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "WorkBuddy.BoreholeLogSystem.Geology.v1")
+            "GeologyHub.BoreholeLogSystem.1")
     except Exception:
         pass
 
@@ -111,6 +112,31 @@ def _set_window_icon(win):
         win.iconbitmap(default=path)            # 同类窗口/任务栏默认图标
     except Exception:
         pass
+
+
+def _apply_dpi_scaling(win):
+    """高 DPI 感知：按当前窗口所在显示器的 DPI 设置 Tk 缩放比例。
+
+    进程已在 main.py 中声明 Per-Monitor DPI Awareness V2；这里在窗口级
+    读取实际 DPI，避免 150%/200% 缩放下文字发虚。返回当前缩放比例。
+    """
+    try:
+        import ctypes
+        try:
+            hwnd = int(win.winfo_id())
+        except Exception:
+            hwnd = 0
+        u = ctypes.windll.user32
+        dpi = u.GetDpiForWindow(hwnd) if hwnd else 0
+        if not dpi:
+            dpi = u.GetDpiForSystem()
+        scale = max(1.0, min(2.5, float(dpi) / 96.0))
+        cur = float(win.tk.call("tk", "scaling"))
+        if abs(cur - scale) > 0.001:
+            win.tk.call("tk", "scaling", scale)
+        return scale
+    except Exception:
+        return None
 
 
 def _center_window(win, parent=None):
@@ -206,6 +232,11 @@ def _make_icon(key, size=16, color=SEL):
     elif key == "survey":
         ellipse(3, 2, 21, 20)
         poly([(12, 4), (15, 13), (12, 11), (9, 13)], fill=c)
+    elif key == "water":
+        poly([(12, 2), (6, 11), (6, 17), (18, 17), (18, 11)], outline=c)
+        line([(6, 17), (18, 17)], 2)
+        line([(8, 21), (16, 21)])
+        line([(9, 13), (15, 13)])
     elif key == "sign":
         rect(3, 5, 21, 19)
         line([(6, 10), (18, 10)])
@@ -223,6 +254,12 @@ def _make_icon(key, size=16, color=SEL):
     elif key == "refresh":
         d.arc((3 * S, 3 * S, 21 * S, 21 * S), start=35, end=330, fill=c, width=2 * S)
         poly([(18, 2), (23, 5), (18, 9)], fill=c)
+    elif key == "home":
+        rect(3, 4, 21, 20)
+        line([(3, 9), (21, 9)])
+        line([(9, 9), (9, 20)])
+        line([(13, 13), (18, 13)])
+        line([(13, 17), (18, 17)])
     elif key == "chart":
         line([(3, 21), (21, 21)])
         line([(3, 21), (3, 3)])
@@ -347,13 +384,8 @@ class AboutDialog(Toplevel):
 class App(Tk):
     def __init__(self):
         super().__init__()
-        try:
-            import ctypes
-            dpi = ctypes.windll.user32.GetDpiForSystem()
-            scale = max(1.0, min(2.0, dpi / 96.0))
-            self.call("tk", "scaling", scale)
-        except Exception:
-            pass
+        self._dpi_scale = _apply_dpi_scaling(self)
+        self.bind("<Configure>", self._on_dpi_configure, add="+")
         self.title("%s %s" % (APP_NAME, APP_VER))
         self.geometry("1600x940")
         self.minsize(1200, 700)
@@ -367,12 +399,18 @@ class App(Tk):
         self.zoom_var = StringVar(value="100%")
         self.export_dir = self._load_export_dir()
         self._build_style()
-        self._build_ui()
+        self._build_shell()
         self._bind_keys()
         self.status("就绪")
         # 每次启动自动检查版本（后台线程，不阻塞界面）；有新版则提示用户。
         UP.cleanup_pending()
         self.after(1200, self._startup_update_check)
+
+    def _on_dpi_configure(self, event=None):
+        """窗口尺寸/所在显示器变化时重新读取 DPI，做到高频感知。"""
+        scale = _apply_dpi_scaling(self)
+        if scale is not None:
+            self._dpi_scale = scale
 
     # ------------------------------------------------------------------ 自动更新
     def _startup_update_check(self):
@@ -555,23 +593,48 @@ class App(Tk):
         mt.add_command(label="提取标准数据表", command=self.download_template)
         mt.add_separator()
         mt.add_command(label="生成柱状图", command=self.export_mapgis)
+        mt.add_separator()
+        mt.add_command(label="水文柱状图", command=self.launch_hydro)
         mb.add_cascade(label="工具(T)", menu=mt)
 
         mh = Menu(mb, tearoff=0, font=F_BODY)
         mh.add_command(label="操作说明", command=self.help)
-        mh.add_separator()
+        mh.add_command(label="作者信息", command=self.author_info)
         mh.add_command(label="软件更新", command=self.software_update)
         mh.add_command(label="关于", command=self.about)
         mb.add_cascade(label="帮助(H)", menu=mh)
         self.configure(menu=mb)
 
-    # ------------------------------------------------------------------ 界面
-    def _build_ui(self):
-        # 传统工程软件布局：菜单栏直接置顶，不使用装饰性彩色横幅。
+    # ------------------------------------------------------------------ 工作区
+    def _build_shell(self):
+        """启动即进入钻孔柱状图工作区，不再显示功能导航主页。"""
         self._build_menu()
+        self.work_frame = Frame(self, bg=BG)
+        self.work_frame.pack(fill=BOTH, expand=True)
+        self._build_ui(self.work_frame)
+        self.work_frame.tkraise()
+
+    def launch_hydro(self):
+        """打开水文柱状图功能区：独立进程，共用同一软件图标。"""
+        try:
+            base = os.path.dirname(os.path.abspath(
+                sys.executable if getattr(sys, "frozen", False) else __file__))
+            if getattr(sys, "frozen", False):
+                args = [sys.executable, "--run-module=hydro"]
+            else:
+                args = [sys.executable, os.path.join(base, "main.py"),
+                        "--run-module=hydro"]
+            subprocess.Popen(args, cwd=base)
+            self.status("已打开水文柱状图功能区")
+        except Exception as e:
+            self.status("打开水文柱状图失败：" + str(e))
+
+    # ------------------------------------------------------------------ 界面
+    def _build_ui(self, parent):
+        # 传统工程软件布局：菜单栏直接置顶，不使用装饰性彩色横幅。
 
         # 标准工具栏（成图系统常见的分段式工具条）
-        bar = Frame(self, bg=BAR, height=40, relief="groove", bd=1)
+        bar = Frame(parent, bg=BAR, height=40, relief="groove", bd=1)
         bar.pack(side=TOP, fill=X)
         self._tool_button(bar, "open", "导入数据文件", self.import_excel)
         self._tool_button(bar, "template", "提取标准数据表", self.download_template, sep=True)
@@ -580,9 +643,10 @@ class App(Tk):
         self._tool_button(bar, "fit", "全图显示", self.fit_preview)
         self._tool_button(bar, "refresh", "刷新图面", self.refresh)
         self._tool_button(bar, "generate", "生成柱状图", self.export_mapgis, sep=True)
+        self._tool_button(bar, "water", "水文柱状图", self.launch_hydro, sep=True)
 
         # 主体：左工程浏览器 / 中图面 / 右数据维护
-        body = Frame(self, bg=BG)
+        body = Frame(parent, bg=BG)
         body.pack(side=TOP, fill=BOTH, expand=True)
         self.paned = ttk.Panedwindow(body, orient=HORIZONTAL)
         self.paned.pack(fill=BOTH, expand=True, padx=4, pady=(4, 2))
@@ -646,7 +710,7 @@ class App(Tk):
         self.nb.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
         # ---- 状态栏
-        status = Frame(self, bg="#e0e4e8", height=28, relief="groove", bd=1)
+        status = Frame(parent, bg="#e0e4e8", height=28, relief="groove", bd=1)
         status.pack(side=BOTTOM, fill=X)
         self.var_status = StringVar(value="")
         Label(status, textvariable=self.var_status, font=F_SMALL, bg="#e0e4e8",
@@ -1095,10 +1159,25 @@ class App(Tk):
 
     def help(self):
         NoticeDialog(self, "操作说明", [
-            ("1. 导入数据文件", F_HEAD, CAPTION),
-            ("2. 修改选中记录", F_BODY, FG),
-            ("3. 生成柱状图", F_BODY, FG),
-        ], width=380, buttons=[("关闭", None)])
+            ("钻孔柱状图", F_HEAD, CAPTION),
+            ("1. 导入本系统内置标准数据表，自动完成数据检查。", F_BODY, FG),
+            ("2. 维护回次、分层、样品与图签数据，预览图面。", F_BODY, FG),
+            ("3. 生成 MapGIS 点、线、区文件及工程文件。", F_BODY, FG),
+            None,
+            ("水文柱状图", F_HEAD, CAPTION),
+            ("1. 通过【工具 → 水文柱状图】打开独立窗口，导入 Excel 数据。", F_BODY, FG),
+            ("2. 维护分层、RQD、力学样并预览图面。", F_BODY, FG),
+            ("3. 导出 DXF、MAPGIS、PDF、PNG 成果文件。", F_BODY, FG),
+        ], width=560, buttons=[("关闭", None)])
+
+    def author_info(self):
+        NoticeDialog(self, "作者信息", [
+            ("钻孔柱状图计算机辅助成图系统", F_HEAD, CAPTION),
+            ("版本：" + APP_VER, F_BODY, FG),
+            None,
+            ("作者：杨了个羊", F_HEAD, CAPTION),
+            ("微信：YZQ09061219", F_BODY, FG),
+        ], width=460, buttons=[("关闭", None)])
 
     def software_update(self):
         """软件更新：在线检查版本，发现新版自动下载并安装。"""

@@ -1,16 +1,18 @@
 {
-  "version": "v2.5",
+  "version": "v2.6",
   "date": "2026-12-14",
-  "notes": "任务栏按钮图标与软件图标统一为软件图标；更新检查优先 GitHub API 避免 CDN 缓存漏更；更新后刷新图标缓存。",
+  "notes": "在原软件内集成水文柱状图功能区；去掉功能导航主页与详细使用说明入口；启动即进入工作区；支持高 DPI 感知；帮助归口操作说明与作者信息；说明书更名为水文柱状图。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem_v2.5.exe.1",
-    "releases/BoreholeLogSystem_v2.5.exe.2"
+    "releases/BoreholeLogSystem_v2.6.exe.1",
+    "releases/BoreholeLogSystem_v2.6.exe.2",
+    "releases/BoreholeLogSystem_v2.6.exe.3"
   ],
   "part_sizes": [
-    12767323,
-    12767322
+    14692665,
+    14692665,
+    14692665
   ],
-  "sha256": "6b7f96456b5a84af151ad8d2c12c9ce8e03e51bad37fb6ccab9fe8e4528c0b40",
-  "size_mb": 24.4
+  "sha256": "784f104db043dcdba7c4df422608cae8d99b118bb4faaf6f7ebbb050b72c43fe",
+  "size_mb": 42.1
 }
