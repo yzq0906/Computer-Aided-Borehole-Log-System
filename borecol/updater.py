@@ -171,9 +171,12 @@ def _download_parts(parts, dest, source, progress=None):
     tmp_files = []
     errors = []
     try:
+        # API 源只提供清单；分卷实际下载走 raw 线路。
+        dl_source = GH_PROXY_BASE if source and "api.github.com" in source else (
+            source or RAW_BASE)
         for i, part in enumerate(parts):
             url = part if str(part).startswith("http") else (
-                (source or RAW_BASE).rstrip("/") + "/" + str(part))
+                dl_source.rstrip("/") + "/" + str(part))
             tmp = dest + ".part%d" % (i + 1)
             tmp_files.append(tmp)
             try:
