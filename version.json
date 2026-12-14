@@ -1,7 +1,8 @@
 {
-  "version": "v2.9",
+  "version": "v2.9.1",
   "date": "2026-12-14",
   "changes": [
+    "下载可靠性：分卷增加逐卷校验并改用新版本文件名，避免 CDN 缓存旧安装包导致更新失败。",
     "界面样式：采用现代桌面软件浅色主题，统一菜单、工具栏、工作区与状态栏视觉样式。",
     "官方网站：新增软件官网介绍页，提供功能介绍、界面预览与最新版下载。",
     "官网入口：在【工具】与【帮助】菜单中增加“官方网站”，关于窗口同步提供入口。",
@@ -9,18 +10,23 @@
     "任务栏图标：显式设置窗口大图标并更新应用标识，避免回退到默认图标。",
     "更新下载：分卷并行下载并优先使用高速 CDN 线路，缩短更新时间。"
   ],
-  "notes": "界面样式更新、新增官网与官网菜单入口、版本提示列出更新内容、修复任务栏图标、加速更新下载。",
+  "notes": "界面样式更新、新增官网与官网菜单入口、版本提示列出更新内容、修复任务栏图标、加速更新下载；分卷增加逐卷校验避免缓存旧包。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem_v2.9.exe.1",
-    "releases/BoreholeLogSystem_v2.9.exe.2",
-    "releases/BoreholeLogSystem_v2.9.exe.3"
+    "releases/BoreholeLogSystem_v2.9.1.exe.1",
+    "releases/BoreholeLogSystem_v2.9.1.exe.2",
+    "releases/BoreholeLogSystem_v2.9.1.exe.3"
   ],
   "part_sizes": [
-    14697780,
-    14697780,
-    14697778
+    14697885,
+    14697885,
+    14697885
   ],
-  "sha256": "65f959b62235a8a36c902d939ab23b1e4fd1c6b605e6133d5e8e80a9115544ed",
-  "size_mb": 42.1
+  "sha256": "d2e029e0adf8d8150d59ec4894045048cfbc637263d49f8088bd6383e5e5aec8",
+  "size_mb": 42.1,
+  "part_sha256": [
+    "b00933d8dde8a184556e79e21a0fcb58ed285478f0b7eacb550a11bf5a1cb06f",
+    "65554f78c809fe682cd2c053ad7346362f93015b035664e8373f20975828963c",
+    "8a99594c2ca0f9d8655e6388f0274b22ab7963a653a08e35b5751806cdf1bf22"
+  ]
 }
