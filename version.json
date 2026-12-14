@@ -1,7 +1,7 @@
 {
   "version": "v2.7",
   "date": "2026-12-14",
-  "notes": "新增自定义表头：数据表列名可自定义，改表头后通过【工具 → 自定义表头】登记新列名即可识别；默认名称始终有效。",
+  "notes": "新增自定义表头：数据表列名可自定义，改表头后通过【工具 → 自定义表头】登记新列名即可识别；默认名称始终有效。设置保存在程序目录的软件配置.ini。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
     "releases/BoreholeLogSystem_v2.7.exe.1",
