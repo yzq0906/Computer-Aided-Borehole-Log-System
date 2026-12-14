@@ -61,6 +61,6 @@ v2.5
 
 `borecol/updater.py` 通过 `version.json`（仓库根目录）检查版本，依次回退 GitHub raw、jsDelivr、Fastly 三个源。发布新版步骤：
 1. 更新 `borecol/updater.py` 中 `CURRENT_VERSION`；
-2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，并拆分为两个分卷 `releases/BoreholeLogSystem.exe.1` / `.2`（每份小于 20MB，jsDelivr 可分发）；
+2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，并拆分为两个分卷；**分卷文件名必须带版本号**（如 `releases/BoreholeLogSystem_v2.5.exe.1` / `.2`），避免 CDN/代理按旧文件名缓存导致下载到旧版本（每份小于 20MB）；
 3. 更新仓库根目录 `version.json` 的 `version` / `date` / `notes` / `parts` / `sha256`（整包 SHA-256）；
 4. `git add -f releases/...` 提交并推送。客户端启动或点【软件更新】即可自动下载、合并、校验并安装。

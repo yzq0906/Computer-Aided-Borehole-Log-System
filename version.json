@@ -4,8 +4,8 @@
   "notes": "任务栏按钮图标与软件图标统一为软件图标；更新检查优先 GitHub API 避免 CDN 缓存漏更；更新后刷新图标缓存。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem.exe.1",
-    "releases/BoreholeLogSystem.exe.2"
+    "releases/BoreholeLogSystem_v2.5.exe.1",
+    "releases/BoreholeLogSystem_v2.5.exe.2"
   ],
   "part_sizes": [
     12767323,
