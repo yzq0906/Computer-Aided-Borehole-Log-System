@@ -55,6 +55,6 @@
 `borecol/updater.py` 从仓库根目录 `version.json` 读取版本清单，依次回退 GitHub raw、GitHub API、gh-proxy、jsDelivr、Gcore jsDelivr。发布新版步骤：
 
 1. 更新 `borecol/updater.py` 中 `CURRENT_VERSION`，以及 `hydrocol` 中的版本常量与 `.spec` 版本资源；
-2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，拆分为带版本号的分卷（每份小于 20 MB），如 `releases/BoreholeLogSystem_v2.9.exe.1` / `.2` / `.3`；
+2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，拆分为带版本号的分卷（每份小于 20 MB），如 `releases/BoreholeLogSystem_v2.9.1.exe.1` / `.2` / `.3`；
 3. 更新 `version.json` 的 `version`、`date`、`changes`（更新内容列表，采用规范术语）、`notes`、`parts`、`part_sizes`、`sha256`；
 4. 提交并推送，客户端启动或点【帮助 → 软件更新】即可自动下载、合并、校验并安装。
