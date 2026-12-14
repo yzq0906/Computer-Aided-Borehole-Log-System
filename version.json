@@ -1,16 +1,16 @@
 {
   "version": "v2.4",
   "date": "2026-12-14",
-  "notes": "修复在线更新检查：增加 jsDelivr/Fastly 备用源；安装包分卷下载并做 SHA-256 校验；检查失败时状态栏明确提示。",
+  "notes": "修复在线更新检查：增加 gh-proxy/jsDelivr/Fastly 备用源；安装包分卷下载并做 SHA-256 校验；检查失败时状态栏明确提示。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
     "releases/BoreholeLogSystem.exe.1",
     "releases/BoreholeLogSystem.exe.2"
   ],
   "part_sizes": [
-    12766577,
-    12766576
+    12766743,
+    12766742
   ],
-  "sha256": "27a5e762b34c6a75ab876c66653a285c56b79a5a7fbb50fddee17c662d8a2eb4",
+  "sha256": "7491b31b5478c48fd6a2f33b6d58e8307bdd010ae6c25ed48920a823992e507b",
   "size_mb": 24.4
 }

@@ -20,11 +20,13 @@ CURRENT_VERSION = "v2.4"
 REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 RAW_BASE = ("https://raw.githubusercontent.com/yzq0906/"
             "Computer-Aided-Borehole-Log-System/master")
+GH_PROXY_BASE = ("https://gh-proxy.com/https://raw.githubusercontent.com/"
+                 "yzq0906/Computer-Aided-Borehole-Log-System/master")
 CDN_BASE = ("https://cdn.jsdelivr.net/gh/"
             "yzq0906/Computer-Aided-Borehole-Log-System@master")
 FASTLY_BASE = ("https://fastly.jsdelivr.net/gh/"
                "yzq0906/Computer-Aided-Borehole-Log-System@master")
-VERSION_SOURCES = [RAW_BASE, CDN_BASE, FASTLY_BASE]
+VERSION_SOURCES = [RAW_BASE, GH_PROXY_BASE, CDN_BASE, FASTLY_BASE]
 VERSION_PATH = "/version.json"
 VERSION_URL = RAW_BASE + VERSION_PATH       # 兼容旧调用
 TIMEOUT = 8
