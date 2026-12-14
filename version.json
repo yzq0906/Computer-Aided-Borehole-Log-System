@@ -1,18 +1,25 @@
 {
-  "version": "v2.8",
+  "version": "v2.9",
   "date": "2026-12-14",
-  "notes": "自动更新末级回退源由 fastly.jsdelivr.net 更换为 gcore.jsdelivr.net，避免个别 CDN 缓存旧清单导致漏更。",
+  "changes": [
+    "界面样式：采用现代桌面软件浅色主题，统一菜单、工具栏、工作区与状态栏视觉样式。",
+    "官方网站：新增软件官网介绍页，提供功能介绍、界面预览与最新版下载。",
+    "官网入口：在【工具】与【帮助】菜单中增加“官方网站”，关于窗口同步提供入口。",
+    "版本提示：检测到新版本时列出本次更新内容，便于了解版本变化。",
+    "任务栏图标：显式设置窗口大图标并更新应用标识，避免回退到默认图标。"
+  ],
+  "notes": "界面样式更新、新增官网与官网菜单入口、版本提示列出更新内容、修复任务栏图标。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem_v2.8.exe.1",
-    "releases/BoreholeLogSystem_v2.8.exe.2",
-    "releases/BoreholeLogSystem_v2.8.exe.3"
+    "releases/BoreholeLogSystem_v2.9.exe.1",
+    "releases/BoreholeLogSystem_v2.9.exe.2",
+    "releases/BoreholeLogSystem_v2.9.exe.3"
   ],
   "part_sizes": [
-    14694827,
-    14694827,
-    14694827
+    14697095,
+    14697095,
+    14697093
   ],
-  "sha256": "9730832d81c04cb16da28da31dd1119a142709197f273a6483a57fb8f598e39f",
-  "size_mb": 42.0
+  "sha256": "c784c4124718c9401693a335a747563c93a0670b48183ff86d138dd30e2826e5",
+  "size_mb": 42.1
 }

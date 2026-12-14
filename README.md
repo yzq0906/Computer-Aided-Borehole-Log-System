@@ -1,73 +1,60 @@
 # 钻孔柱状图计算机辅助成图系统
 
-基于 MapGIS 6.x 的钻孔柱状图计算机辅助成图软件。读入钻孔数据工作表（.xls / .xlsx），自动生成柱状图成果：点文件 `.WT`、线文件 `.WL`、区文件 `.WP` 及工程文件 `.MPJ`。纯 Python 读写 MapGIS 二进制格式，不依赖 MapGIS 安装或 COM 组件。
+面向地质勘查与钻孔编录的 Windows 桌面成图软件。读入钻孔数据工作表（`.xls` / `.xlsx`），自动生成柱状图成果：点文件 `.WT`、线文件 `.WL`、区文件 `.WP` 及工程文件 `.MPJ`。MapGIS 二进制格式由软件直接读写，无需安装 MapGIS 或 COM 组件。
 
-## 功能
+- 官方网站：<https://yzq0906.github.io/Computer-Aided-Borehole-Log-System/>
+- 当前版本：v2.9（2026-12-14）
+- 授权方式：免费使用
 
-- 导入钻孔数据：孔口座标、回次进尺、岩矿心长、采取率、分层、岩性描述、采样与分析、钻孔结构、弯曲度测量、孔深检查、图签
-- 图面实时预览与放大/缩小/全图显示
-- 生成柱状图（MapGIS `.WT/.WL/.WP/.MPJ`），图面版式以 ZK502/ZK503 成品图为基准
-- 提取标准数据表（唯一可导入的内置模板，含隐藏标识）
-- 自定义表头：改了数据表列名后，用【工具 → 自定义表头】填入新列名即可按新名称识别（默认名称始终有效）
-- 导入后自动检查数据一致性（回次衔接、分层、采取率、样品/结构深度等）
-- 启动时自动检查版本；菜单支持在线检查并自动下载安装更新
-- 启动即进入钻孔柱状图工作区，不设功能导航主页
-- 水文柱状图功能区：通过【工具 → 水文柱状图】打开独立窗口；分层、RQD、力学样录入，支持 DXF、MAPGIS、PDF、PNG 输出；窗口图标和任务栏标识与钻孔功能区一致
-- 高 DPI 感知：Per-Monitor Awareness V2 + 窗口级 DPI 缩放，高分屏/多显示器下文字清晰
-- 帮助菜单：【操作说明】简要流程、【作者信息】作者与微信、【软件更新】、【关于】；水文柱状图窗口不再提供帮助入口
-- exe 右键属性 → 详细信息可见作者（杨了个羊）、版本（2.8.0.0）、产品名与微信备注
+## 功能特性
 
-## 运行
+- **数据导入**：孔口座标、回次进尺、岩矿心长、采取率、分层、岩性描述、采样与分析、钻孔结构、测斜、孔深检查及图签信息。
+- **数据检查**：导入后自动检查回次衔接、分层深度、采取率与样品结构深度一致性。
+- **图面预览**：实时预览、放大缩小、全图显示；图面版式按行业生产图件规范排版。
+- **成果输出**：生成 MapGIS `.WT/.WL/.WP/.MPJ`，图签、附表与图面注记一并输出。
+- **自定义表头**：数据表列名可按习惯修改，在【工具 → 自定义表头】登记后即可识别，默认名称始终有效。
+- **水文柱状图**：通过【工具 → 水文柱状图】打开独立窗口，录入分层、RQD、力学样，导出 DXF、MapGIS、PDF、PNG。
+- **在线更新**：启动时自动检查版本；检测到新版时列出本次更新内容，确认后自动下载安装。
+- **高 DPI 感知**：Per-Monitor Awareness V2 + 窗口级缩放，高分屏与多显示器下文字清晰。
 
-已打包程序：见桌面交付目录的 `钻孔柱状图计算机辅助成图系统.exe`。
+## 下载与安装
 
-源码运行（需 Python 3.13）：
+1. 访问[官方网站](https://yzq0906.github.io/Computer-Aided-Borehole-Log-System/)下载最新版安装包；
+2. 或从本仓库 `releases/` 目录获取发布包；
+3. 解压后双击 `钻孔柱状图计算机辅助成图系统.exe` 运行，无需安装。
 
-```bash
-pip install xlrd openpyxl pillow ezdxf
-python main.py
-```
+## 使用流程
 
-## 打包
+1. 在【文件 → 提取标准数据表】导出内置数据表模板；
+2. 按模板填写钻孔数据；
+3. 在【文件 → 导入数据文件】读入数据表，软件自动完成一致性检查；
+4. 在右侧数据维护面板核对回次、分层、样品、结构与图签；中间图面区实时预览；
+5. 在【文件 → 生成柱状图】选择输出目录，生成 MapGIS 成果文件。
 
-```bash
-python -m PyInstaller 岩柱智绘.spec --noconfirm
-```
+如修改了数据表列名，先在【工具 → 自定义表头】登记新列名再导入。详细操作见仓库内 `使用说明.md`。
 
-## 目录结构
+## 版本记录
 
-- `main.py`：程序入口
-- `borecol/`：核心模块（成图、MapGIS 读写、Excel 解析、渲染、界面）
-- `hydrocol/`：水文柱状图功能区源码（独立流程，未改动核心逻辑）
-- `template/`：标准数据表模板
-- `assets/`：图标
-- `使用说明.md`：用户手册
+| 版本 | 日期 | 主要内容 |
+|---|---|---|
+| v2.9 | 2026-12-14 | 界面改为现代浅色主题；新增官网及菜单入口；更新提示列出本次更新内容 |
+| v2.8 | 2026-12-14 | 更新回退源调整，避免 CDN 缓存旧清单 |
+| v2.7 | 2026-12-14 | 新增自定义表头 |
+| v2.6 | 2026-12-14 | 集成水文柱状图功能区，去导航页，统一图标与高 DPI |
 
-## 仓库与更新
+## 作者与联系
 
-- 仓库地址：https://github.com/yzq0906/Computer-Aided-Borehole-Log-System
-- 主分支：`master`
+作者：杨了个羊　微信：YZQ09061219
 
-后续更新源码后，推送到 GitHub：
+[GitHub 仓库](https://github.com/yzq0906/Computer-Aided-Borehole-Log-System) · [官方网站](https://yzq0906.github.io/Computer-Aided-Borehole-Log-System/)
 
-```bash
-git add .
-git commit -m "说明本次修改"
-git push -u origin master
-```
-
-## 作者
-
-杨了个羊　微信：YZQ09061219
-
-## 版本
-
-v2.8
+© 2026 杨了个羊　保留所有权利。
 
 ## 自动更新发布说明（维护者）
 
-`borecol/updater.py` 通过 `version.json`（仓库根目录）检查版本，依次回退 GitHub raw、GitHub API、gh-proxy、jsDelivr、Gcore jsDelivr。发布新版步骤：
-1. 更新 `borecol/updater.py` 中 `CURRENT_VERSION`；
-2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，并拆分分卷；**分卷文件名必须带版本号**（如 `releases/BoreholeLogSystem_v2.8.exe.1` / `.2` / `.3`），避免 CDN/代理按旧文件名缓存导致下载到旧版本（每份小于 20MB）；
-3. 更新仓库根目录 `version.json` 的 `version` / `date` / `notes` / `parts` / `sha256`（整包 SHA-256）；
-4. `git add -f releases/...` 提交并推送。客户端启动或点【软件更新】即可自动下载、合并、校验并安装。
+`borecol/updater.py` 从仓库根目录 `version.json` 读取版本清单，依次回退 GitHub raw、GitHub API、gh-proxy、jsDelivr、Gcore jsDelivr。发布新版步骤：
+
+1. 更新 `borecol/updater.py` 中 `CURRENT_VERSION`，以及 `hydrocol` 中的版本常量与 `.spec` 版本资源；
+2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，拆分为带版本号的分卷（每份小于 20 MB），如 `releases/BoreholeLogSystem_v2.9.exe.1` / `.2` / `.3`；
+3. 更新 `version.json` 的 `version`、`date`、`changes`（更新内容列表，采用规范术语）、`notes`、`parts`、`part_sizes`、`sha256`；
+4. 提交并推送，客户端启动或点【帮助 → 软件更新】即可自动下载、合并、校验并安装。

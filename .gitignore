@@ -1,3 +1,4 @@
+# 构建与本地运行产物
 __pycache__/
 *.pyc
 build/
@@ -6,4 +7,21 @@ dist/
 *.bak
 analysis/
 运行日志.txt
-template/ZK502/
+软件配置.ini
+
+# 源码仅本地保留，不上传仓库
+*.py
+*.spec
+*.bat
+app.manifest
+borecol/
+hydrocol/
+tools/
+template/
+assets/
+
+# 仅保留当前版本的发布分卷（发布时需 git add -f）
+releases/*.exe.*
+!releases/BoreholeLogSystem_v2.9.exe.1
+!releases/BoreholeLogSystem_v2.9.exe.2
+!releases/BoreholeLogSystem_v2.9.exe.3
