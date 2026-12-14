@@ -12,7 +12,7 @@ BASE = os.path.dirname(os.path.abspath(SPEC))
 # 右键属性 → 详细信息：作者、版本、产品名等
 version_info = VSVersionInfo(
     ffi=FixedFileInfo(
-        filevers=(2, 6, 0, 0), prodvers=(2, 6, 0, 0),
+        filevers=(2, 7, 0, 0), prodvers=(2, 7, 0, 0),
         mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1,
         subtype=0x0, date=(0, 0)),
     kids=[
@@ -20,12 +20,12 @@ version_info = VSVersionInfo(
             StringTable('080404B0', [
                 StringStruct('CompanyName', '杨了个羊'),
                 StringStruct('FileDescription', '钻孔柱状图计算机辅助成图系统'),
-                StringStruct('FileVersion', '2.6.0.0'),
+                StringStruct('FileVersion', '2.7.0.0'),
                 StringStruct('InternalName', 'BoreholeLogSystem'),
                 StringStruct('LegalCopyright', '杨了个羊'),
                 StringStruct('OriginalFilename', '钻孔柱状图计算机辅助成图系统.exe'),
                 StringStruct('ProductName', '钻孔柱状图计算机辅助成图系统'),
-                StringStruct('ProductVersion', '2.6.0.0'),
+                StringStruct('ProductVersion', '2.7.0.0'),
                 StringStruct('Authors', '杨了个羊'),
                 StringStruct('Comments', '微信 YZQ09061219'),
             ])
@@ -48,7 +48,7 @@ a = Analysis(
     hiddenimports=[
         'xlrd', 'openpyxl', 'PIL',
         'borecol.mapgis', 'borecol.mapgis_tmpl', 'borecol.prims',
-        'borecol.excel_io', 'borecol.chart', 'borecol.render',
+        'borecol.excel_io', 'borecol.headers', 'borecol.chart', 'borecol.render',
         'borecol.ui', 'borecol.updater',
         'hydrocol.helpdoc', 'hydrocol.excel_io', 'hydrocol.layout',
         'hydrocol.model', 'hydrocol.patterns', 'hydrocol.prims',

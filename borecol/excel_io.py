@@ -12,6 +12,8 @@ import os
 import re
 from copy import deepcopy
 
+from . import headers as HD
+
 SHEET = "输入"
 
 # 内置标准数据表标识：只有从本系统【提取标准数据表】导出的模板才带这张
@@ -278,6 +280,33 @@ def parse(path: str) -> dict:
     at = lambda r, c: _at(rows, r, c)
     txt = lambda r, c: _cell(at(r, c))
 
+    # 表头别名：用户自定义列名 + 默认关键词。大写字段用 upper 匹配。
+    _alias_cache = {}
+    def A(key):
+        if key not in _alias_cache:
+            _alias_cache[key] = HD.aliases(key)
+        return _alias_cache[key]
+
+    def has(s, key):
+        """s 是否命中字段 key 的任一别名（大小写不敏感）。
+
+        短别名（<=2 字，如“自/至/RQD”）用精确匹配，避免“自然”误命中“自”；
+        长别名用包含匹配，容忍“自(m)”这类带单位写法。用户自定义别名按原样
+        纳入：短名精确、长名包含。
+        """
+        cell = str(s).strip()
+        sup = cell.upper()
+        for k in A(key):
+            if not k:
+                continue
+            ku = k.strip().upper()
+            if len(ku) <= 2:
+                if sup == ku:
+                    return True
+            elif ku in sup:
+                return True
+        return False
+
     def find_text(keys, r0=1, r1=None, c0=1, c1=None, exact=False, limit=None):
         r1 = min(r1 or nrows, nrows)
         c1 = min(c1 or ncols, ncols)
@@ -322,21 +351,15 @@ def parse(path: str) -> dict:
         return None
 
     info = {}
-    # ---------- 基本信息：按标签找值 ----------
-    for key, labels in (
-            ("mine", ["矿段名", "矿区", "工程名称"]),
-            ("hole", ["钻孔编号", "孔号", "工程编号", "孔深编号"]),
-            ("open_date", ["开孔日期", "开工日期"]),
-            ("end_date", ["终孔日期", "完工日期"]),
-            ("azimuth", ["开孔方位角", "方位角"]),
-            ("dip", ["开孔倾角", "倾角"])):
-        pos = find_text(labels, 1, min(4, nrows))
+    # ---------- 基本信息：按标签找值（支持表头别名） ----------
+    for key in ("mine", "hole", "open_date", "end_date", "azimuth", "dip"):
+        pos = find_text(A(key), 1, min(4, nrows))
         if pos:
             info[key] = pos
             h[key] = _cell(right_value(*pos))
 
     scale_den = 100.0
-    pos = find_text(["比例尺"], 1, min(3, nrows))
+    pos = find_text(A("scale"), 1, min(3, nrows))
     if pos:
         info["scale"] = pos
         v = _cell(right_value(*pos))
@@ -359,19 +382,19 @@ def parse(path: str) -> dict:
             h[key] = numeric_nearby(*pos)
 
     # 图序号区
-    pos = find_text(["图序号", "图号序号"], 1, min(10, nrows))
+    pos = find_text(A("fig"), 1, min(10, nrows))
     if pos:
         hr = pos[0]
         fig_cols = {}
         for c in range(pos[1], min(ncols, pos[1] + 4) + 1):
             s = txt(hr, c)
-            if s in ("自", "开始"):
+            if has(s, "start"):
                 fig_cols["fig_from"] = c
-            elif s in ("至", "结束"):
+            elif has(s, "end"):
                 fig_cols["fig_to"] = c
-            elif "图号" in s:
+            elif has(s, "fig_no"):
                 fig_cols["fig_no"] = c
-            elif "顺序号" in s:
+            elif has(s, "order_no"):
                 fig_cols["order_no"] = c
         dr = hr + 1
         for key, c in fig_cols.items():
@@ -386,11 +409,11 @@ def parse(path: str) -> dict:
         texts = [txt(r, c) for c in range(1, ncols + 1)]
         # 主表表头：必须有“回次”，且回次/自/至/进尺/岩芯长等命中两项以上。
         # （辅助表“钻孔结构”表头也有自/至，靠“回次”排除误判。）
-        if not any("回次" in s for s in texts):
+        if not any(has(s, "run_no") for s in texts):
             continue
-        hits = sum(any(k in s for k in ("回次", "自", "至", "止", "进尺",
-                                        "岩芯", "岩心", "RQD", "取样位置"))
-                   for s in texts)
+        probe = ("run_no", "start", "end", "advance", "core", "recovery",
+                 "sample_no")
+        hits = sum(any(has(s, k) for k in probe) for s in texts)
         if hits >= 2:
             hdr = r
             break
@@ -399,14 +422,14 @@ def parse(path: str) -> dict:
     sample_col = None
     for c in range(1, ncols + 1):
         s = txt(hdr, c)
-        if "样号" in s or "样品编号" in s or "样品号" in s:
+        if has(s, "sample_no"):
             sample_col = c
             break
     cols = {}
     main_start = None
     for c in range(1, ncols + 1):
         s = txt(hdr, c)
-        if "回次号" in s or s == "回次":
+        if has(s, "run_no"):
             main_start = c
             break
     if main_start is None:
@@ -417,48 +440,46 @@ def parse(path: str) -> dict:
             continue
         key = None
         if sample_col is None or c < sample_col:
-            if "回次号" in s or s == "回次":
+            if has(s, "run_no"):
                 key = "run_no"
-            elif s in ("自", "开始", "起") and "start" not in cols:
+            elif has(s, "start") and "start" not in cols:
                 key = "start"
-            elif s in ("至", "止", "结束", "终") and "end" not in cols:
+            elif has(s, "end") and "end" not in cols:
                 key = "end"
-            elif "进尺" in s:
+            elif has(s, "advance"):
                 key = "advance"
-            elif ("岩矿心长" in s or "岩芯长" in s or "岩心长" in s) and "core" not in cols:
+            elif has(s, "core") and "core" not in cols:
                 key = "core"
-            elif "RQD" in s.upper() and "recovery" not in cols:
+            elif has(s, "recovery") and "recovery" not in cols:
                 key = "recovery"
-            elif "回次采取率" in s:
-                key = "recovery"
-            elif "分层采取率" in s:
+            elif has(s, "layer_recovery"):
                 key = "layer_recovery"
-            elif "分层厚度" in s:
+            elif has(s, "thickness"):
                 key = "thickness"
-            elif "换层深度" in s:
+            elif has(s, "boundary"):
                 key = "boundary"
-            elif "层位" in s:
+            elif has(s, "layer_no"):
                 key = "layer_no"
-            elif "岩性描述" in s:
+            elif has(s, "desc"):
                 key = "desc"
-            elif "图案号" in s or "填充色" in s:
+            elif has(s, "pattern"):
                 key = "pattern"
         else:
-            if "样号" in s or "样品编号" in s or "样品号" in s:
+            if has(s, "sample_no"):
                 key = "sample_no"
-            elif "分析编号" in s and "analysis_no" not in cols:
+            elif has(s, "analysis_no") and "analysis_no" not in cols:
                 key = "analysis_no"
-            elif s in ("自", "开始") and "sample_start" not in cols:
+            elif has(s, "sample_start") and "sample_start" not in cols:
                 key = "sample_start"
-            elif s in ("至", "结束") and "sample_end" not in cols:
+            elif has(s, "sample_end") and "sample_end" not in cols:
                 key = "sample_end"
-            elif "样长" in s:
+            elif has(s, "length"):
                 key = "length"
-            elif ("岩矿心长" in s or "岩芯长" in s or "岩心长" in s) and "sample_core" not in cols:
+            elif has(s, "sample_core") and "sample_core" not in cols:
                 key = "sample_core"
-            elif "采取率" in s:
+            elif has(s, "sample_recovery"):
                 key = "sample_recovery"
-            elif "单次值" in s:
+            elif has(s, "single_value"):
                 key = "single_value"
         if key and key not in cols:
             cols[key] = c
@@ -471,17 +492,17 @@ def parse(path: str) -> dict:
             s = txt(r, c)
             if not s:
                 continue
-            if "动水位深度" in s:
+            if has(s, "water_depth"):
                 cols.setdefault("water_depth", c)
-            elif "动水位读数" in s or "动水位值" in s:
+            elif has(s, "water_value"):
                 cols.setdefault("water_value", c)
-            elif "夹角" in s:
+            elif has(s, "angle"):
                 cols.setdefault("angle", c)
-            elif s == "备注":
+            elif has(s, "remark"):
                 cols.setdefault("remark", c)
-            elif "单次值" in s:
+            elif has(s, "single_value"):
                 cols.setdefault("single_value", c)
-            elif "分析编号" in s and c > (sample_col or 0):
+            elif has(s, "analysis_no") and c > (sample_col or 0):
                 cols["analysis_no"] = c
 
     def C(name, default=None):
@@ -574,7 +595,7 @@ def parse(path: str) -> dict:
     layout_aux = {}
     # 钻孔结构
     info_aux, hcols, hcol_list = aux_table(
-        ["钻孔结构", "封孔方法"], ["孔径", "封孔材料", "封孔长度"])
+        A("structure"), A("diameter") + A("material") + A("seal_length"))
     if info_aux:
         layout_aux["structure"] = info_aux
         c_self, c_end, c_diam, c_mat, c_len = (
@@ -595,20 +616,20 @@ def parse(path: str) -> dict:
             })
     # 钻孔弯曲度
     info_aux, hcols, hcol_list = aux_table(
-        ["钻孔弯曲", "测斜"], ["方位角", "倾角", "测量孔深"])
+        A("survey"), A("survey_depth") + A("azimuth") + A("dip"))
     if info_aux:
         layout_aux["survey"] = info_aux
         sc = {}
         for cc, s in hcols.items():
-            if "次序" in s:
+            if has(s, "survey_order"):
                 sc["order"] = cc
-            elif "深度" in s or "孔深" in s or "测量" in s:
+            elif has(s, "survey_depth"):
                 sc["depth"] = cc
-            elif "方位角" in s:
+            elif has(s, "azimuth"):
                 sc["azimuth"] = cc
-            elif "倾角" in s:
+            elif has(s, "dip"):
                 sc["dip"] = cc
-            elif "备注" in s:
+            elif has(s, "remark"):
                 sc["remark"] = cc
         depth_c = sc.get("depth", hcol_list[0])
         az_c = sc.get("azimuth", hcol_list[1] if len(hcol_list) > 1 else depth_c + 1)
@@ -631,13 +652,12 @@ def parse(path: str) -> dict:
     # 孔深检查：统一 5 列「次序 / 深度 / 丈量孔深 / 记录孔深 / 误差」，
     # 兼容旧版没有“次序”列的 4 列表格——按【表头文字】定位各列。
     info_aux, hcols, hcol_list = aux_table(
-        ["孔深检查", "深度检查", "孔深丈量"],
-        ["丈量", "测量", "记录", "误差", "差值", "备注"])
+        A("depth_check"), ["丈量", "测量", "记录", "误差", "差值", "备注"])
     if info_aux:
         layout_aux["depth_check"] = info_aux
         dc = {}
         for cc, s in hcols.items():
-            if "次序" in s or "序号" in s:
+            if has(s, "survey_order"):
                 dc["order"] = cc
             elif "误差" in s or "差值" in s:
                 dc["diff"] = cc

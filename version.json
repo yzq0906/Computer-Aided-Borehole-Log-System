@@ -1,18 +1,18 @@
 {
-  "version": "v2.6",
+  "version": "v2.7",
   "date": "2026-12-14",
-  "notes": "在原软件内集成水文柱状图功能区；去掉功能导航主页与详细使用说明入口；启动即进入工作区；支持高 DPI 感知；帮助归口操作说明与作者信息；说明书更名为水文柱状图。",
+  "notes": "新增自定义表头：数据表列名可自定义，改表头后通过【工具 → 自定义表头】登记新列名即可识别；默认名称始终有效。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem_v2.6.exe.1",
-    "releases/BoreholeLogSystem_v2.6.exe.2",
-    "releases/BoreholeLogSystem_v2.6.exe.3"
+    "releases/BoreholeLogSystem_v2.7.exe.1",
+    "releases/BoreholeLogSystem_v2.7.exe.2",
+    "releases/BoreholeLogSystem_v2.7.exe.3"
   ],
   "part_sizes": [
-    14692665,
-    14692665,
-    14692665
+    14694943,
+    14694943,
+    14694943
   ],
-  "sha256": "784f104db043dcdba7c4df422608cae8d99b118bb4faaf6f7ebbb050b72c43fe",
-  "size_mb": 42.1
+  "sha256": "3456b0a2168259fb42fdc1ad7ae0a39ff95f5d4f836563657cfdb9f7f48fd653",
+  "size_mb": 42.0
 }

@@ -19,7 +19,7 @@ from tkinter import (BOTTOM, E, END, HORIZONTAL, LEFT, RIGHT, TOP, VERTICAL, W, 
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from . import chart as CH, excel_io, render as RN, updater as UP
+from . import chart as CH, excel_io, headers as HD, render as RN, updater as UP
 
 
 def _set_app_user_model_id():
@@ -591,6 +591,7 @@ class App(Tk):
 
         mt = Menu(mb, tearoff=0, font=F_BODY)
         mt.add_command(label="提取标准数据表", command=self.download_template)
+        mt.add_command(label="自定义表头", command=self.header_settings)
         mt.add_separator()
         mt.add_command(label="生成柱状图", command=self.export_mapgis)
         mt.add_separator()
@@ -1157,12 +1158,93 @@ class App(Tk):
         except Exception as e:
             messagebox.showerror("导出失败", str(e))
 
+    def header_settings(self):
+        """自定义表头：为字段添加可识别列名，改了数据表列名后仍能识别。"""
+        dlg = Toplevel(self)
+        dlg.title("自定义表头")
+        dlg.transient(self)
+        _set_window_icon(dlg)
+        dlg.configure(bg=BG)
+        dlg.geometry("780x600")
+        dlg.minsize(640, 420)
+
+        head = Frame(dlg, bg=CAPTION, height=46)
+        head.pack(fill=X)
+        Label(head, text="自定义表头", font=F_HEAD, bg=CAPTION,
+              fg=WHITE).pack(side=LEFT, padx=16, pady=10)
+
+        tip = Label(dlg, bg=BG, fg=MUTED, font=F_SMALL, anchor=W,
+                    justify=LEFT,
+                    text="在数据表里改了列名后，把新列名填到对应字段（多个用顿号分隔），"
+                         "导入时即可按新名称识别；留空则使用默认名称。")
+        tip.pack(fill=X, padx=16, pady=(10, 6))
+
+        wrap = Frame(dlg, bg=BG)
+        wrap.pack(fill=BOTH, expand=True, padx=12)
+        canvas = Canvas(wrap, bg=BG, highlightthickness=0)
+        sb = Scrollbar(wrap, orient=VERTICAL, command=canvas.yview)
+        canvas.configure(yscrollcommand=sb.set)
+        sb.pack(side=RIGHT, fill=Y)
+        canvas.pack(side=LEFT, fill=BOTH, expand=True)
+        inner = Frame(canvas, bg=BG)
+        canvas.create_window((0, 0), window=inner, anchor="nw")
+
+        custom = HD.load()
+        entries = {}
+        for group in HD.GROUPS:
+            Label(inner, text=group, font=F_HEAD, bg=BAR, fg=CAPTION,
+                  anchor=W).pack(fill=X, padx=(8, 4), pady=(10, 4))
+            for key, name, defaults, g in HD.FIELDS:
+                if g != group:
+                    continue
+                row = Frame(inner, bg=BG)
+                row.pack(fill=X, padx=(12, 4), pady=2)
+                Label(row, text=name, font=F_BODY, bg=BG, fg=FG,
+                      width=18, anchor=W).pack(side=LEFT)
+                Label(row, text="默认：" + "、".join(defaults), font=F_SMALL,
+                      bg=BG, fg=MUTED, width=32, anchor=W).pack(side=LEFT)
+                var = StringVar(value="、".join(custom.get(key, [])))
+                Entry(row, textvariable=var, font=F_BODY, width=26).pack(
+                    side=LEFT, padx=(6, 0))
+                entries[key] = var
+
+        def on_config(e=None):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+        inner.bind("<Configure>", on_config)
+        dlg.after(80, on_config)
+
+        def do_save():
+            try:
+                HD.save({k: v.get() for k, v in entries.items()})
+                messagebox.showinfo("完成", "表头设置已保存。\n"
+                                    "重新导入数据表后按新列名识别。", parent=dlg)
+                dlg.destroy()
+            except Exception as e:
+                messagebox.showerror("保存失败", str(e), parent=dlg)
+
+        def do_clear():
+            for k, v in entries.items():
+                v.set("")
+
+        bar = Frame(dlg, bg=BG, height=48)
+        bar.pack(fill=X)
+        ttk.Button(bar, text="保存", command=do_save, width=10).pack(
+            side=RIGHT, padx=(6, 12), pady=8)
+        ttk.Button(bar, text="清空全部", command=do_clear, width=10).pack(
+            side=RIGHT, padx=(6, 0), pady=8)
+        ttk.Button(bar, text="关闭", command=dlg.destroy, width=10).pack(
+            side=RIGHT, padx=(6, 0), pady=8)
+        _center_window(dlg, self)
+        dlg.grab_set()
+        dlg.focus_set()
+
     def help(self):
         NoticeDialog(self, "操作说明", [
             ("钻孔柱状图", F_HEAD, CAPTION),
             ("1. 导入本系统内置标准数据表，自动完成数据检查。", F_BODY, FG),
-            ("2. 维护回次、分层、样品与图签数据，预览图面。", F_BODY, FG),
-            ("3. 生成 MapGIS 点、线、区文件及工程文件。", F_BODY, FG),
+            ("2. 如改动了数据表列名，用【工具 → 自定义表头】把新列名填入对应字段。", F_BODY, FG),
+            ("3. 维护回次、分层、样品与图签数据，预览图面。", F_BODY, FG),
+            ("4. 生成 MapGIS 点、线、区文件及工程文件。", F_BODY, FG),
             None,
             ("水文柱状图", F_HEAD, CAPTION),
             ("1. 通过【工具 → 水文柱状图】打开独立窗口，导入 Excel 数据。", F_BODY, FG),

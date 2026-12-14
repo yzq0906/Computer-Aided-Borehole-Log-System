@@ -69,7 +69,7 @@ render_mapgis = _LazyModule("render_mapgis")
 APP_NAME = "水文柱状图"
 APP_FULL = "水文地质工程地质柱状图 CAD 生成器"
 APP_TITLE = "钻孔柱状图计算机辅助成图系统 - 水文柱状图"
-APP_VER = "v2.6"
+APP_VER = "v2.7"
 AUTHOR = "杨了个羊"
 WECHAT = "YZQ09061219"
 

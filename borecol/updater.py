@@ -18,7 +18,7 @@ import sys
 import time
 import urllib.request
 
-CURRENT_VERSION = "v2.6"
+CURRENT_VERSION = "v2.7"
 REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 RAW_BASE = ("https://raw.githubusercontent.com/yzq0906/"
             "Computer-Aided-Borehole-Log-System/master")
@@ -34,7 +34,7 @@ VERSION_SOURCES = [RAW_BASE, GH_API_BASE, GH_PROXY_BASE, CDN_BASE, FASTLY_BASE]
 VERSION_PATH = "/version.json"
 VERSION_URL = RAW_BASE + VERSION_PATH       # 兼容旧调用
 TIMEOUT = 8
-UA = {"User-Agent": "BoreholeLog/2.6"}
+UA = {"User-Agent": "BoreholeLog/2.7"}
 
 
 def version_key(text):
