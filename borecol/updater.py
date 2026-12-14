@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import json
 import os
@@ -16,7 +17,7 @@ import sys
 import time
 import urllib.request
 
-CURRENT_VERSION = "v2.4"
+CURRENT_VERSION = "v2.5"
 REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 RAW_BASE = ("https://raw.githubusercontent.com/yzq0906/"
             "Computer-Aided-Borehole-Log-System/master")
@@ -30,7 +31,7 @@ VERSION_SOURCES = [RAW_BASE, GH_PROXY_BASE, CDN_BASE, FASTLY_BASE]
 VERSION_PATH = "/version.json"
 VERSION_URL = RAW_BASE + VERSION_PATH       # 兼容旧调用
 TIMEOUT = 8
-UA = {"User-Agent": "BoreholeLog/2.4"}
+UA = {"User-Agent": "BoreholeLog/2.5"}
 
 
 def version_key(text):
@@ -232,6 +233,12 @@ def install(downloaded_exe):
         # Windows 允许重命名正在运行的 exe；再放入新 exe，最后重启。
         os.replace(exe, old)
         os.replace(downloaded_exe, exe)
+        # 通知 Windows 刷新图标缓存，避免任务栏仍显示旧版本图标。
+        try:
+            ctypes.windll.shell32.SHChangeNotify(
+                0x08000000, 0x1000, None, None)  # SHCNE_ASSOCCHANGED
+        except Exception:
+            pass
         subprocess.Popen([exe], close_fds=True)
         return True, "更新已安装，正在重新启动。"
     except Exception as e:

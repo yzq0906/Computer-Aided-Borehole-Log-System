@@ -1,16 +1,16 @@
 {
-  "version": "v2.4",
+  "version": "v2.5",
   "date": "2026-12-14",
-  "notes": "修复在线更新检查：增加 gh-proxy/jsDelivr/Fastly 备用源；安装包分卷下载并做 SHA-256 校验；检查失败时状态栏明确提示。",
+  "notes": "任务栏按钮图标与窗口图标统一为软件图标，不再显示 Tk 默认羽毛笔；更新安装后自动刷新图标缓存。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
     "releases/BoreholeLogSystem.exe.1",
     "releases/BoreholeLogSystem.exe.2"
   ],
   "part_sizes": [
-    12766743,
-    12766742
+    12767280,
+    12767280
   ],
-  "sha256": "7491b31b5478c48fd6a2f33b6d58e8307bdd010ae6c25ed48920a823992e507b",
+  "sha256": "d893d5194c3c6b5a05c21861133e0c926a68077457b4456ba96142a527576ee4",
   "size_mb": 24.4
 }

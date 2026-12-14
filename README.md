@@ -55,7 +55,7 @@ git push -u origin master
 
 ## 版本
 
-v2.4
+v2.5
 
 ## 自动更新发布说明（维护者）
 

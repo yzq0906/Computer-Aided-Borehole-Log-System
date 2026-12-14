@@ -20,6 +20,23 @@ from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from . import chart as CH, excel_io, render as RN, updater as UP
 
+
+def _set_app_user_model_id():
+    """显式声明应用标识，使 Windows 任务栏使用本软件图标并统一分组。
+
+    未设置时，Tk 程序在任务栏可能显示默认的 Python/Tk 图标，或把各窗口
+    拆成不同分组；显式标识后任务栏按钮与窗口左上角图标保持一致。
+    """
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+            "WorkBuddy.BoreholeLogSystem.Geology.v1")
+    except Exception:
+        pass
+
+
+_set_app_user_model_id()
+
 APP_NAME = "钻孔柱状图计算机辅助成图系统"
 APP_VER = UP.CURRENT_VERSION
 APP_TITLE = ""          # 不使用英文副标题（界面全中文）
@@ -87,9 +104,11 @@ def _res(rel):
 
 
 def _set_window_icon(win):
-    """给任意顶层窗口设置软件图标（含各对话框左上角）。"""
+    """给任意顶层窗口设置软件图标（含各对话框左上角与任务栏按钮）。"""
     try:
-        win.iconbitmap(_res(os.path.join("assets", "icon.ico")))
+        path = _res(os.path.join("assets", "icon.ico"))
+        win.iconbitmap(path)                    # 本窗口标题栏
+        win.iconbitmap(default=path)            # 同类窗口/任务栏默认图标
     except Exception:
         pass
 
