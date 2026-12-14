@@ -1,16 +1,16 @@
 {
   "version": "v2.5",
   "date": "2026-12-14",
-  "notes": "任务栏按钮图标与窗口图标统一为软件图标，不再显示 Tk 默认羽毛笔；更新安装后自动刷新图标缓存。",
+  "notes": "任务栏按钮图标与窗口图标统一为软件图标，不再显示 Tk 默认羽毛笔；更新安装后自动刷新图标缓存；版本检查优先使用 GitHub API 避免 CDN 缓存。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
     "releases/BoreholeLogSystem.exe.1",
     "releases/BoreholeLogSystem.exe.2"
   ],
   "part_sizes": [
-    12767280,
-    12767280
+    12766523,
+    12766522
   ],
-  "sha256": "d893d5194c3c6b5a05c21861133e0c926a68077457b4456ba96142a527576ee4",
+  "sha256": "5952f2ea223855f88b127c435657d7e708e26e328574430aceca21f443553990",
   "size_mb": 24.4
 }

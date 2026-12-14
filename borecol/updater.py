@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import ctypes
+import base64
 import hashlib
 import json
 import os
@@ -21,13 +22,15 @@ CURRENT_VERSION = "v2.5"
 REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 RAW_BASE = ("https://raw.githubusercontent.com/yzq0906/"
             "Computer-Aided-Borehole-Log-System/master")
+GH_API_BASE = ("https://gh-proxy.com/https://api.github.com/repos/"
+               "yzq0906/Computer-Aided-Borehole-Log-System/contents")
 GH_PROXY_BASE = ("https://gh-proxy.com/https://raw.githubusercontent.com/"
                  "yzq0906/Computer-Aided-Borehole-Log-System/master")
 CDN_BASE = ("https://cdn.jsdelivr.net/gh/"
             "yzq0906/Computer-Aided-Borehole-Log-System@master")
 FASTLY_BASE = ("https://fastly.jsdelivr.net/gh/"
                "yzq0906/Computer-Aided-Borehole-Log-System@master")
-VERSION_SOURCES = [RAW_BASE, GH_PROXY_BASE, CDN_BASE, FASTLY_BASE]
+VERSION_SOURCES = [RAW_BASE, GH_API_BASE, GH_PROXY_BASE, CDN_BASE, FASTLY_BASE]
 VERSION_PATH = "/version.json"
 VERSION_URL = RAW_BASE + VERSION_PATH       # 兼容旧调用
 TIMEOUT = 8
@@ -55,8 +58,16 @@ def _fetch(url, timeout=TIMEOUT):
 
 def _fetch_json(base):
     sep = "&" if "?" in base else "?"
-    url = "%s%s%st=%d" % (base, VERSION_PATH, sep, int(time.time()))
-    data = json.loads(_fetch(url).decode("utf-8", "ignore"))
+    if "api.github.com" in base:
+        # GitHub 内容 API 返回 base64，且不受 raw/CDN 缓存影响。
+        url = "%s%s?ref=master&t=%d" % (base, VERSION_PATH, int(time.time()))
+        raw = json.loads(_fetch(url).decode("utf-8", "ignore"))
+        text = base64.b64decode(raw.get("content") or "").decode(
+            "utf-8", "ignore")
+    else:
+        url = "%s%s%st=%d" % (base, VERSION_PATH, sep, int(time.time()))
+        text = _fetch(url).decode("utf-8", "ignore")
+    data = json.loads(text)
     if not data.get("version"):
         raise ValueError("版本清单缺少版本号")
     return data, base
@@ -110,9 +121,10 @@ def _candidate_urls(url, source):
             cand = base + "/" + path
             if cand not in out:
                 out.append(cand)
-    # 优先使用版本检查成功的线路
+    # 优先使用版本检查成功的线路（API 源只用于清单，下载走代理 raw）
     if source:
-        pref = source.rstrip("/") + "/" + path if path else ""
+        dl_source = GH_PROXY_BASE if "api.github.com" in source else source
+        pref = dl_source.rstrip("/") + "/" + path if path else ""
         if pref and pref in out:
             out.remove(pref)
             out.insert(0, pref)
