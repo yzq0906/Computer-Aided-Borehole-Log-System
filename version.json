@@ -1,18 +1,18 @@
 {
-  "version": "v2.7",
+  "version": "v2.8",
   "date": "2026-12-14",
-  "notes": "新增自定义表头：数据表列名可自定义，改表头后通过【工具 → 自定义表头】登记新列名即可识别；默认名称始终有效。设置保存在程序目录的软件配置.ini。",
+  "notes": "自动更新末级回退源由 fastly.jsdelivr.net 更换为 gcore.jsdelivr.net，避免个别 CDN 缓存旧清单导致漏更。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem_v2.7.exe.1",
-    "releases/BoreholeLogSystem_v2.7.exe.2",
-    "releases/BoreholeLogSystem_v2.7.exe.3"
+    "releases/BoreholeLogSystem_v2.8.exe.1",
+    "releases/BoreholeLogSystem_v2.8.exe.2",
+    "releases/BoreholeLogSystem_v2.8.exe.3"
   ],
   "part_sizes": [
-    14694943,
-    14694943,
-    14694943
+    14694827,
+    14694827,
+    14694827
   ],
-  "sha256": "3456b0a2168259fb42fdc1ad7ae0a39ff95f5d4f836563657cfdb9f7f48fd653",
+  "sha256": "9730832d81c04cb16da28da31dd1119a142709197f273a6483a57fb8f598e39f",
   "size_mb": 42.0
 }

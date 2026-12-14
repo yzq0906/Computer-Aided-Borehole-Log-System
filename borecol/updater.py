@@ -2,7 +2,7 @@
 """软件自动更新：启动时检查版本、提示用户、下载并自动安装。
 
 为应对 raw.githubusercontent.com 在国内网络下不可达的情况，版本清单与
-安装包均支持多个源依次回退（GitHub raw、jsDelivr、Fastly jsDelivr）。
+安装包均支持多个源依次回退（GitHub raw、GitHub API、gh-proxy、jsDelivr、Gcore jsDelivr）。
 超过 20MB 的安装包以分卷形式发布，下载后合并并用 SHA-256 校验。
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ import sys
 import time
 import urllib.request
 
-CURRENT_VERSION = "v2.7"
+CURRENT_VERSION = "v2.8"
 REPO_URL = "https://github.com/yzq0906/Computer-Aided-Borehole-Log-System"
 RAW_BASE = ("https://raw.githubusercontent.com/yzq0906/"
             "Computer-Aided-Borehole-Log-System/master")
@@ -28,13 +28,13 @@ GH_PROXY_BASE = ("https://gh-proxy.com/https://raw.githubusercontent.com/"
                  "yzq0906/Computer-Aided-Borehole-Log-System/master")
 CDN_BASE = ("https://cdn.jsdelivr.net/gh/"
             "yzq0906/Computer-Aided-Borehole-Log-System@master")
-FASTLY_BASE = ("https://fastly.jsdelivr.net/gh/"
-               "yzq0906/Computer-Aided-Borehole-Log-System@master")
-VERSION_SOURCES = [RAW_BASE, GH_API_BASE, GH_PROXY_BASE, CDN_BASE, FASTLY_BASE]
+GCORE_BASE = ("https://gcore.jsdelivr.net/gh/"
+              "yzq0906/Computer-Aided-Borehole-Log-System@master")
+VERSION_SOURCES = [RAW_BASE, GH_API_BASE, GH_PROXY_BASE, CDN_BASE, GCORE_BASE]
 VERSION_PATH = "/version.json"
 VERSION_URL = RAW_BASE + VERSION_PATH       # 兼容旧调用
 TIMEOUT = 8
-UA = {"User-Agent": "BoreholeLog/2.7"}
+UA = {"User-Agent": "BoreholeLog/2.8"}
 
 
 def version_key(text):

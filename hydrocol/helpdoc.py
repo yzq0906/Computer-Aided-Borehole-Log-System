@@ -20,7 +20,7 @@ from typing import List, Tuple
 
 APP_NAME = "水文柱状图"           # 与 ui.py 保持一致
 APP_FULL = "水文地质工程地质柱状图 CAD 生成器"
-APP_VER = "v2.7"
+APP_VER = "v2.8"
 # 隐私：除作者本人外，文档不写任何真实人名 / 地名 / 公司名（已全部匿名）。
 # 作者联系方式按用户要求保留，方便读者反馈使用问题。
 AUTHOR = "杨了个羊"
