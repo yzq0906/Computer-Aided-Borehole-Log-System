@@ -16,7 +16,7 @@ a{color:inherit;text-decoration:none}
 .site-header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .nav{height:66px;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
-.brand-mark{width:32px;height:32px;border-radius:9px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:15px}
+.brand-mark{width:36px;height:36px;object-fit:contain;border-radius:8px;flex:none}
 .brand-text{max-width:320px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav nav{display:flex;gap:28px;color:var(--muted);font-size:14px}
 .nav nav a:hover{color:var(--blue)}
