@@ -1,26 +1,29 @@
 {
-  "version": "v2.9.2",
-  "date": "2026-12-14",
+  "version": "v2.9.3",
+  "date": "2026-12-15",
   "changes": [
-    "界面可读性：统一调大菜单、工具栏、数据维护面板与表格的界面字号，并同步加大表格行高，文字显示更清晰。"
+    "数据模板：内置标准数据表补充完整示例数据，导出默认提供带示例模板，也可生成只保留表头的空白数据表；模板中人名、单位、矿段名等隐私字段统一以 xxx 代替。",
+    "数据兼容与校验：完善 .xls / .xlsx / .xlsm 读取；新增回次进尺、采取率、岩芯长度、分层厚度与样品长度等派生计算，增加终孔深度、孔深与分层匹配等校验；新增测斜、倾角/方位角、水位与地层描述管理，计算结果支持人工复核。",
+    "界面与性能：修复数据维护面板内容遮挡，逐页签排查显示；优化启动速度与大型项目运行效率；修正任务栏图标显示。",
+    "水文柱状图：RQD 轮廓线独立输出为单一图元；地层柱状、钻孔结构与 RQD 值列去除填充花纹；区文件填充色统一为 9 且不填任何图案；重新设计水文图 Excel 数据表模板样式。"
   ],
-  "notes": "调大界面字号与表格行高，提升文字可读性。",
+  "notes": "完善数据模板与 Excel 兼容校验；优化界面与性能；水文柱状图图面及区文件规范化。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem_v2.9.2.exe.1",
-    "releases/BoreholeLogSystem_v2.9.2.exe.2",
-    "releases/BoreholeLogSystem_v2.9.2.exe.3"
+    "releases/BoreholeLogSystem_v2.9.3.exe.1",
+    "releases/BoreholeLogSystem_v2.9.3.exe.2",
+    "releases/BoreholeLogSystem_v2.9.3.exe.3"
   ],
   "part_sizes": [
-    14687489,
-    14687489,
-    14687489
+    14695453,
+    14695453,
+    14695452
   ],
-  "sha256": "48397bec593fd6abef2133388aba206f598383f0dfe8b32199b30e3e400646bf",
+  "sha256": "2a8ce2346caf49c64e8009b709bcd253158d40eef0ce0d0a5125177836a9efb5",
   "size_mb": 42.0,
   "part_sha256": [
-    "c43b71623d617f0dc1c4c33b409b37c9175634eaa3aa5078da6a3c6e8b790e5b",
-    "9fbea41443dd491d6802f07a87b4e8a2880494864e74bb7ea8c33b852e78b738",
-    "7a834527c06bfa5e6a6b8650daf09b0a15108475255cc27a6d425010bc2be6d0"
+    "8b7f498444293ab1db7dff5ebc910ad23347b242969056af00a23d23ca5f2f7e",
+    "5ec3bb2e04b1eb404ac65afea55c49dc07d6bd632af1faa4c6c17d0b88b9b629",
+    "04855432ebeb35869e0fa5b1a2908df91cea91c11ae112f082b4dd2965404ec2"
   ]
 }
