@@ -1,5 +1,5 @@
 {
-  "version": "v2.9.4",
+  "version": "v2.9.4.1",
   "date": "2026-12-17",
   "changes": [
     "水文柱状图 Excel 模板下拉：地层代号按《中国区域年代地层（地质年代）表》重建为 169 项（宙 / 代 / 界 / 系 / 统 / 世 + 各地常见组、群 + 侵入岩），从新到老排列；下拉按名称显示，写「名称（代号）」如 上更新统（Q3）、张夏组（∈2z）、燕山期花岗岩（γ5）。",
@@ -12,20 +12,20 @@
   "notes": "水文柱状图 Excel 模板下拉按名称显示，地层代号按地质年表重建 169 项；修复岩组「失效」与「下拉不显示」；封孔结构照钻孔柱状图画；RQD 明细简化；修复更新下载线路。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
-    "releases/BoreholeLogSystem_v2.9.4.exe.1",
-    "releases/BoreholeLogSystem_v2.9.4.exe.2",
-    "releases/BoreholeLogSystem_v2.9.4.exe.3"
+    "releases/BoreholeLogSystem_v2.9.4.1.exe.1",
+    "releases/BoreholeLogSystem_v2.9.4.1.exe.2",
+    "releases/BoreholeLogSystem_v2.9.4.1.exe.3"
   ],
   "part_sizes": [
-    14712553,
-    14712553,
-    14712554
+    14712624,
+    14712624,
+    14712624
   ],
-  "sha256": "267972ff5eb03edb766fbbaa2f74692e05c8d851713a1c2112397f9613e988ef",
+  "sha256": "aacb04dfd392f1e2b1d4a0e47a20552c7bb41b51bd07bddc33825cde5b51f119",
   "size_mb": 42.1,
   "part_sha256": [
-    "2450e0d9e43474c8361ccea7b98b91faef7b7ab7ac482cfb3a819208bfecd05c",
-    "ac155b25928ed74fc9b75e813ff1a8772f8dbbe009d0dac14e68ecb757744f84",
-    "79473b56f9484e9952a9553f12142921dd5750449ad89e247e067641250bb591"
+    "f3bd80c329d996658c4abea46f1c6fd414037e2e009b8a782f8ddf061bd2460f",
+    "a57d8b5e8120470b5d5533467e5d880487512bc33879ef9f3f94694fc3c67360",
+    "e6a56b186b76ce5a87d8aaf32767a00efe9f478aad2c7a52f58db9b83c59a544"
   ]
 }
