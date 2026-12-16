@@ -3,7 +3,7 @@
 面向地质勘查与钻孔编录的 Windows 桌面成图软件。读入钻孔数据工作表（`.xls` / `.xlsx`），自动生成柱状图成果：点文件 `.WT`、线文件 `.WL`、区文件 `.WP` 及工程文件 `.MPJ`。MapGIS 二进制格式由软件直接读写，无需安装 MapGIS 或 COM 组件。
 
 - 官方网站：<https://yzq0906.github.io/Computer-Aided-Borehole-Log-System/>
-- 当前版本：v2.9.3（2026-12-15）
+- 当前版本：v2.9.4（2026-12-17）
 - 授权方式：免费使用
 
 ## 功能特性
@@ -13,7 +13,7 @@
 - **图面预览**：实时预览、放大缩小、全图显示；图面版式按行业生产图件规范排版。
 - **成果输出**：生成 MapGIS `.WT/.WL/.WP/.MPJ`，图签、附表与图面注记一并输出。
 - **自定义表头**：数据表列名可按习惯修改，在【工具 → 自定义表头】登记后即可识别，默认名称始终有效。
-- **水文柱状图**：通过【工具 → 水文柱状图】打开独立窗口，录入分层、RQD、力学样，导出 DXF、MapGIS、PDF、PNG。
+- **水文柱状图**：通过【工具 → 水文柱状图】打开独立窗口，录入分层、RQD、力学样、封孔结构，导出 DXF、MapGIS、PDF、PNG。
 - **在线更新**：启动时自动检查版本；检测到新版时列出本次更新内容，确认后自动下载安装。
 - **高 DPI 感知**：Per-Monitor Awareness V2 + 窗口级缩放，高分屏与多显示器下文字清晰。
 
@@ -37,6 +37,7 @@
 
 | 版本 | 日期 | 主要内容 |
 |---|---|---|
+| v2.9.4 | 2026-12-17 | 水文柱状图 Excel 模板下拉按名称显示，地层代号按地质年表重建 169 项，修复岩组「失效」与「下拉不显示」；封孔结构照钻孔柱状图画；RQD 明细简化 |
 | v2.9.3 | 2026-12-15 | 完善数据模板与兼容校验；优化界面与性能；水文柱状图图面与区文件规范化 |
 | v2.9.2 | 2026-12-14 | 调大界面字号与表格行高，提升文字可读性 |
 | v2.9.1 | 2026-12-14 | 界面改为现代浅色主题；新增官网及菜单入口；更新提示列出本次更新内容 |
@@ -57,6 +58,6 @@
 `borecol/updater.py` 从仓库根目录 `version.json` 读取版本清单，依次回退 GitHub raw、GitHub API、gh-proxy、jsDelivr、Gcore jsDelivr。发布新版步骤：
 
 1. 更新 `borecol/updater.py` 中 `CURRENT_VERSION`，以及 `hydrocol` 中的版本常量与 `.spec` 版本资源；
-2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，拆分为带版本号的分卷（每份小于 20 MB），如 `releases/BoreholeLogSystem_v2.9.3.exe.1` / `.2` / `.3`；
+2. 打包 exe，复制到 `releases/BoreholeLogSystem.exe`，拆分为带版本号的分卷（每份小于 20 MB），如 `releases/BoreholeLogSystem_v2.9.4.exe.1` / `.2` / `.3`；
 3. 更新 `version.json` 的 `version`、`date`、`changes`（更新内容列表，采用规范术语）、`notes`、`parts`、`part_sizes`、`sha256`；
 4. 提交并推送，客户端启动或点【帮助 → 软件更新】即可自动下载、合并、校验并安装。
