@@ -6,9 +6,10 @@
     "下拉清单改用行内字面清单：实测 Excel 能完整读取 1598 字符、169 项一项不截断，腾讯文档 / WPS / 在线表格也都能拉出；原「隐藏列 + 区域引用」在部分内核解析不出选项，会导致下拉不显示，现已改为直接内嵌，不依赖任何表。",
     "含水层岩组划分不再显示「失效」：清单只保留成套的两行组合，格内写法与清单项逐字节一致；三列均允许手写清单以外的内容，不会被弹窗拦下；读入后自动还原代号并排成规范上下标出图。",
     "封孔结构完全照钻孔柱状图画：孔壁按孔径画台阶、段顶写孔径、段底写材料、孔口不封顶。",
-    "RQD 明细只需填终止孔深与 RQD 值，起始孔深自动承接上一回次。"
+    "RQD 明细只需填终止孔深与 RQD 值，起始孔深自动承接上一回次。",
+    "更新下载线路修复：仓库体积超过 jsDelivr 的 50MB 整仓上限，原先排在首位的 jsDelivr 线路会直接返回 403；已改为 Gcore 优先，并在检查更新时交叉比对多条线路取版本号最高的一份，避免 CDN 旧缓存导致漏更新。"
   ],
-  "notes": "水文柱状图 Excel 模板下拉按名称显示，地层代号按地质年表重建 169 项；修复岩组「失效」与「下拉不显示」；封孔结构照钻孔柱状图画；RQD 明细简化。",
+  "notes": "水文柱状图 Excel 模板下拉按名称显示，地层代号按地质年表重建 169 项；修复岩组「失效」与「下拉不显示」；封孔结构照钻孔柱状图画；RQD 明细简化；修复更新下载线路。",
   "url": "https://raw.githubusercontent.com/yzq0906/Computer-Aided-Borehole-Log-System/master/releases/BoreholeLogSystem.exe",
   "parts": [
     "releases/BoreholeLogSystem_v2.9.4.exe.1",
@@ -16,15 +17,15 @@
     "releases/BoreholeLogSystem_v2.9.4.exe.3"
   ],
   "part_sizes": [
-    14712322,
-    14712322,
-    14712323
+    14712553,
+    14712553,
+    14712554
   ],
-  "sha256": "20ca4ae0bb576ad577a658c169e35aaffc44bdbbaba7e1da1d2cd19929328b10",
+  "sha256": "267972ff5eb03edb766fbbaa2f74692e05c8d851713a1c2112397f9613e988ef",
   "size_mb": 42.1,
   "part_sha256": [
-    "41a48b0ceff856319b30e4f50c4a6b81396afba6a9930cf6e80ebc4557df40cb",
-    "71b0496fccae3d138c1bcb2c36c557a04d0a6b44e23d14fd25594f10b93432b3",
-    "18c2dcceecd4a08b33c2f3659c41fd306577b93c4ac3aa9fe787d5857334dc22"
+    "2450e0d9e43474c8361ccea7b98b91faef7b7ab7ac482cfb3a819208bfecd05c",
+    "ac155b25928ed74fc9b75e813ff1a8772f8dbbe009d0dac14e68ecb757744f84",
+    "79473b56f9484e9952a9553f12142921dd5750449ad89e247e067641250bb591"
   ]
 }
