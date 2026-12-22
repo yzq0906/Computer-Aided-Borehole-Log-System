@@ -94,3 +94,34 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px}
   h1{font-size:28px}
   .foot{flex-direction:column;justify-content:center;gap:4px;height:auto;padding-top:18px;padding-bottom:18px}
 }
+
+/* 图片点击放大查看 */
+.zoomable{position:relative;display:block;cursor:zoom-in}
+.zoomable img{transition:filter .18s}
+.zoomable:hover img{filter:brightness(.96)}
+.zoom-hint{position:absolute;right:12px;bottom:12px;padding:5px 11px;border-radius:20px;background:rgba(23,32,51,.74);color:#fff;font-size:12px;line-height:1.4;opacity:0;transform:translateY(4px);transition:.18s;pointer-events:none;backdrop-filter:blur(4px)}
+.zoomable:hover .zoom-hint{opacity:1;transform:translateY(0)}
+.gallery-tip{margin-top:-22px;margin-bottom:22px;font-size:13px}
+
+body.lb-open{overflow:hidden}
+.lightbox[hidden]{display:none}
+.lightbox{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center}
+.lb-backdrop{position:absolute;inset:0;background:rgba(12,20,36,.88);backdrop-filter:blur(5px)}
+.lb-stage{position:relative;z-index:1;flex:1;width:100%;display:flex;align-items:center;justify-content:center;overflow:auto;padding:60px 68px 10px}
+.lb-stage img{display:block;flex:none;max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.45);cursor:zoom-in}
+.lb-stage img.lb-actual{max-width:none;max-height:none;cursor:zoom-out}
+.lb-caption{position:relative;z-index:1;width:100%;padding:8px 24px 16px;color:#e8eef8;text-align:center;font-size:13px;display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap}
+.lb-count{color:#9fb2d0;font-variant-numeric:tabular-nums}
+.lb-btn{position:absolute;z-index:2;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:30px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .18s,transform .18s}
+.lb-btn:hover{background:rgba(255,255,255,.26);transform:scale(1.06)}
+.lb-close{top:16px;right:18px;font-size:28px}
+.lb-prev{left:16px;top:50%;transform:translateY(-50%);font-size:36px;padding-bottom:4px}
+.lb-next{right:16px;top:50%;transform:translateY(-50%);font-size:36px;padding-bottom:4px}
+.lb-prev:hover,.lb-next:hover{transform:translateY(-50%) scale(1.06)}
+@media(max-width:600px){
+  .lb-stage{padding:52px 12px 8px}
+  .lb-btn{width:36px;height:36px;font-size:26px}
+  .lb-prev{left:6px}
+  .lb-next{right:6px}
+  .zoom-hint{opacity:1;transform:none;font-size:11px}
+}
